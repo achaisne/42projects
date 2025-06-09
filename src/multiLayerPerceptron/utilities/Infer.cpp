@@ -25,6 +25,6 @@ void Infer::getPredictions()
     for (auto& row : data) {
         std::vector<double> input(row.begin()+1, row.end());
         auto prediction = mlp.forward(input);
-        std::cout << "Prediction loss: " << computeLoss(row[0], prediction) << std::endl;
+        std::cout << "Prediction " <<  (prediction[1] > 0.5 ? 1.0 : 0.0) << " loss: " << computeLoss(row[0], prediction) << std::endl;
     }
 }
