@@ -72,7 +72,7 @@ int ping(const char *dest_ip_or_host, int verbose)
     setSocket();
     t_sockinfo sockinfo;
     if (verbose)
-        printf("ping: sockfd4.fd: %d (socktype: SOCK_RAW), hints.ai_family: AF_INET\n\n", stat.sockfd);
+        printf("ping: sock4.fd: %d (socktype: SOCK_RAW), hints.ai_family: AF_INET\n\n", stat.sockfd);
     getDestination(dest_ip_or_host, &sockinfo);
     if (verbose)
         printf("ai->ai_family: AF_INET, ai->ai_canonname: '%s'\n", sockinfo.canonname);
