@@ -99,6 +99,12 @@ bool launchDisplayer()
         return (false);
     sem_wait(&shared->semInit);
     shared->playersAlive = shared->nextPlayerId;
+    if (shared->playersAlive == 0)
+    {
+        destroyMSGQueue();
+        destroySharedMemory();
+        return (0);
+    }
     shared->isGameStarted = true;
     sem_post(&shared->semInit);
     drawMap(0);
