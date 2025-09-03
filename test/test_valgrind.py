@@ -49,8 +49,8 @@ def wrap(cmd: str) -> str:
 
 def main() -> int:
 
-    if not Path("main.out").exists():
-        print("no main.out. launch 'make' first.", file=sys.stderr)
+    if not Path("lemipc").exists():
+        print("no lemipc. launch 'make' first.", file=sys.stderr)
         return 1
 
     if not shutil.which("valgrind"):
@@ -63,9 +63,9 @@ def main() -> int:
         for sym in teams:
             for i in range(players_per_team):
                 title = f"player team {sym} #{i+1}"
-                open_in_terminal(title, wrap(f"./main.out {sym}"))
+                open_in_terminal(title, wrap(f"./lemipc {sym}"))
         time.sleep(0.5)
-        open_in_terminal("displayer", wrap("./main.out"))
+        open_in_terminal("displayer", wrap("./lemipc"))
         print(f"Launch: displayer + {len(teams)} teams x {players_per_team} player (with valgrind).")
     except Exception as e:
         print(f"Erreur: {e}", file=sys.stderr)

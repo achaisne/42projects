@@ -10,13 +10,13 @@ Build & Run
 - Quick start (spawns players then the displayer): `./launch.py <teams> <players_per_team>`
   - Example: `./launch.py 3 4`
 - Manual run:
-  - Displayer: `./main.out`
-  - Player (AI): `./main.out X` where `X` is the team symbol (e.g. `1`, `A`).
+  - Displayer: `./lemipc`
+  - Player (AI): `./lemipc X` where `X` is the team symbol (e.g. `1`, `A`).
 
 Makefile (basics)
-- `all`: default target; ensures submodules are ready, builds `main.out`.
+- `all`: default target; ensures submodules are ready, builds `lemipc`.
 - `clean`: removes object files.
-- `fclean`: also removes `main.out`.
+- `fclean`: also removes `lemipc`.
 - `re`: full rebuild (equivalent to `fclean` then build).
 
 Test (basics)

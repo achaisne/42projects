@@ -86,9 +86,9 @@ if __name__ == "__main__":
             for _ in range(players_per_team):
                 for t in range(team_count):
                     sym = SYMS[t]
-                    subprocess.Popen(["./main.out", sym])
+                    subprocess.Popen(["./lemipc", sym])
 
-            display = subprocess.Popen(["./main.out"])
+            display = subprocess.Popen(["./lemipc"])
             try:
                 display.wait()
             except KeyboardInterrupt:

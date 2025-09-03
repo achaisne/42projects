@@ -7,12 +7,12 @@ OBJ = \
 	srcs/move.o \
 	srcs/sharedMemory.o
 
-all: submodule main.out
+all: submodule lemipc
 
 submodule:
 	git submodule update --init --recursive
 
-main.out: $(OBJ)
+lemipc: $(OBJ)
 	make -C srcs/42libft/
 	gcc -Wall -Wextra -Werror -Isrcs/include $^ -Lsrcs/42libft/ft_printf/ -lftprintf -o $@
 
@@ -23,8 +23,8 @@ clean:
 	rm -f $(OBJ)
 
 fclean: clean
-	rm -f main.out
+	rm -f lemipc
 
-re: fclean main.out 
+re: fclean lemipc
 
 .PHONY: clean fclean re
