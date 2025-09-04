@@ -3,10 +3,12 @@
 #include "tty.h"
 #include "kernel.h"
 #include "libc.h"
+#include "printk.h"
+#include "serial.h"
 
 void shell_help(void)
 {
-    tty_putstr(
+    printk(
         "Available debug commands:\n"
         "  help       - Show this help\n"
         "  reboot     - Reboot the machine\n"
@@ -38,7 +40,7 @@ void shell_run(void)
     char buf[75];
     while (1)
     {
-        tty_putstr("kfs> ");
+        printk("kfs> ");
         int len = 0;
         char c;
         while (1)
@@ -49,7 +51,7 @@ void shell_run(void)
             if (c == '\n' || c == '\r')
             {
                 buf[len] = '\0';
-                tty_putc('\n');
+                printk("\n");
                 break;
             }
             else if (c == '\b' && len > 0)
@@ -57,6 +59,7 @@ void shell_run(void)
                 len--;
                 buf[len] = '\0';
                 tty_backspace();
+                serial_write_str("\b \b");
             }
             else if (c == 27)
             {
@@ -66,7 +69,7 @@ void shell_run(void)
             {
                 buf[len++] = c;
                 buf[len] = '\0';
-                tty_putc(c);
+                printk("%c", c);
             }
         }
         if (!strcmp(buf, "reboot"))
@@ -76,6 +79,6 @@ void shell_run(void)
         else if (!strcmp(buf, "help"))
             shell_help();
         else if (buf[0])
-            tty_putstr("Unknown command\n");
+            printk("Unknown command\n");
     }
 }

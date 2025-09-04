@@ -1,6 +1,7 @@
 #include "kernel.h"
 #include "keyboard.h"
 #include "printk.h"
+#include "serial.h"
 
 void outw(unsigned short port, unsigned short val)
 {
@@ -21,5 +22,13 @@ void outb(unsigned short port, unsigned char val)
 
 char kernel_getchar(void)
 {
-    return keyboard_getchar();
+    for (;;)
+    {
+        if (serial_can_read())
+            return serial_read_char();
+
+        // Check keyboard controller status (OBF bit)
+        if (inb(0x64) & 0x01)
+            return keyboard_getchar();
+    }
 }

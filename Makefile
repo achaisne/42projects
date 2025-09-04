@@ -4,14 +4,14 @@ LD = ld
 
 QEMU ?= qemu-system-i386
 GRUB_MKRESCUE ?= grub-mkrescue
-GDBPORT ?= 1234
+GDBPORT ?= 26000
 
 INC = include
 SRC = src
 OBJ = obj
 BIN = boot
 
-CFILES = main.c screen.c printk.c tty.c keyboard.c shell.c libc.c kernel.c
+CFILES = main.c screen.c printk.c tty.c keyboard.c shell.c libc.c kernel.c serial.c
 SFILES = boot.s
 
 COBJS = $(addprefix $(OBJ)/,$(CFILES:.c=.o))
@@ -50,11 +50,16 @@ kfs.iso: $(KERNEL) boot/grub/grub.cfg
 run: kfs.iso
 	$(QEMU) -cdrom kfs.iso
 
-# Start QEMU paused and listening for GDB on $(GDBPORT)
+run-serial: kfs.iso
+	$(QEMU) -serial mon:stdio -cdrom kfs.iso
+
 debug: kfs.iso
 	$(QEMU) -S -gdb tcp::$(GDBPORT) -cdrom kfs.iso
+
+debug-serial: kfs.iso
+	$(QEMU) -S -gdb tcp::$(GDBPORT) -serial mon:stdio -cdrom kfs.iso
 
 clean:
 	rm -rf $(OBJ) $(KERNEL) kfs.iso iso
 
-.PHONY: all iso run debug clean
+.PHONY: all iso run run-serial debug debug-serial clean

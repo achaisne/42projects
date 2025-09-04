@@ -4,7 +4,7 @@
     {
       "label": "qemu: debug",
       "type": "shell",
-      "command": "make debug",
+      "command": "make debug-serial",
       "options": {
         "env": {
           "GDBPORT": "${config:ftkfs.gdbPort}"
@@ -12,7 +12,7 @@
       },
       "isBackground": true,
       "presentation": {
-        "reveal": "silent",
+        "reveal": "always",
         "panel": "dedicated",
         "clear": false
       },
