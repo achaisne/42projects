@@ -1,9 +1,9 @@
-#ifndef SERIAL_H
-#define SERIAL_H
 
 /**
  * init UART/COM port
  */
+#pragma once
+
 void uart_init(void);
 /**
  * Write a char to the UART/COM port
@@ -22,4 +22,3 @@ int  uart_can_read(void);
  */
 char uart_read_char(void);
 
-#endif // SERIAL_H

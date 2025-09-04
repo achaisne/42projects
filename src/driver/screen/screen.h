@@ -1,5 +1,5 @@
-#ifndef SCREEN_H
-#define SCREEN_H
+
+#pragma once
 
 #define VGA_WIDTH 80
 #define VGA_HEIGHT 25
@@ -10,4 +10,3 @@
 // Update the VGA buffer at position (col, row)
 void screen_update_buffer(const char *buf, int col, int row);
 
-#endif // SCREEN_H

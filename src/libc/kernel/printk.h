@@ -1,8 +1,7 @@
-#ifndef PRINTK_H
-#define PRINTK_H
+
+#pragma once
 
 #include "kernel.h"
 
 void printk(const char *fmt, ...);
 
-#endif // PRINTK_H
