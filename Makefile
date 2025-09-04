@@ -47,6 +47,7 @@ $(OBJ_DIR)/%.o: $(SRC_DIR)/%.s | $(OBJ_DIR)
 $(KERNEL): $(OBJS) | $(BIN_DIR)
 	$(LD) $(LDFLAGS) -o $@ $(OBJS)
 
+
 iso: kfs.iso
 
 kfs.iso: $(KERNEL) boot/grub/grub.cfg
@@ -56,14 +57,8 @@ kfs.iso: $(KERNEL) boot/grub/grub.cfg
 	cp boot/grub/grub.cfg iso/boot/grub/grub.cfg
 	$(GRUB_MKRESCUE) -o $@ iso
 
-run: kfs.iso
-	$(QEMU) -cdrom kfs.iso
-
 run-serial: kfs.iso
 	$(QEMU) -serial mon:stdio -cdrom kfs.iso
-
-debug: kfs.iso
-	$(QEMU) -S -gdb tcp::$(GDBPORT) -cdrom kfs.iso
 
 debug-serial: kfs.iso
 	$(QEMU) -S -gdb tcp::$(GDBPORT) -serial mon:stdio -cdrom kfs.iso
@@ -71,4 +66,4 @@ debug-serial: kfs.iso
 clean:
 	rm -rf $(OBJ_DIR) $(KERNEL) kfs.iso iso
 
-.PHONY: all iso run run-serial debug debug-serial clean
+.PHONY: all iso run-serial debug-serial clean
