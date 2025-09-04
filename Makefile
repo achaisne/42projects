@@ -4,6 +4,7 @@ LD = ld
 
 QEMU ?= qemu-system-i386
 GRUB_MKRESCUE ?= grub-mkrescue
+GDBPORT ?= 1234
 
 INC = include
 SRC = src
@@ -17,8 +18,8 @@ COBJS = $(addprefix $(OBJ)/,$(CFILES:.c=.o))
 SOBJS = $(addprefix $(OBJ)/,$(SFILES:.s=.o))
 OBJS  = $(SOBJS) $(COBJS)
 
-CFLAGS = -m32 -ffreestanding -fno-stack-protector -fno-pic -Wall -Wextra -I$(INC)
-ASFLAGS = -f elf32
+CFLAGS = -m32 -g -ffreestanding -fno-stack-protector -fno-pic -Wall -Wextra -I$(INC)
+ASFLAGS = -f elf32 -g -F dwarf
 LDFLAGS = -m elf_i386 -nostdlib -T linker.ld
 
 KERNEL = $(BIN)/kfs
@@ -49,7 +50,11 @@ kfs.iso: $(KERNEL) boot/grub/grub.cfg
 run: kfs.iso
 	$(QEMU) -cdrom kfs.iso
 
+# Start QEMU paused and listening for GDB on $(GDBPORT)
+debug: kfs.iso
+	$(QEMU) -S -gdb tcp::$(GDBPORT) -cdrom kfs.iso
+
 clean:
 	rm -rf $(OBJ) $(KERNEL) kfs.iso iso
 
-.PHONY: all iso run clean
+.PHONY: all iso run debug clean
