@@ -1,7 +1,7 @@
 #include "kernel.h"
-#include "keyboard.h"
+#include "PS2.h"
 #include "printk.h"
-#include "serial.h"
+#include "UART.h"
 
 void outw(unsigned short port, unsigned short val)
 {
@@ -20,13 +20,3 @@ void outb(unsigned short port, unsigned char val)
     __asm__ volatile("outb %0, %1" : : "a"(val), "Nd"(port));
 }
 
-char kernel_getchar(void)
-{
-    while (true)
-    {
-        if (serial_can_read())
-            return serial_read_char();
-        if (inb(0x64) & 0x01)
-            return keyboard_getchar();
-    }
-}

@@ -4,7 +4,8 @@
 #include "kernel.h"
 #include "libc.h"
 #include "printk.h"
-#include "serial.h"
+#include "UART.h"
+#include "keyboard.h"
 
 void shell_help(void)
 {
@@ -57,7 +58,7 @@ void shell_run(void)
                 len--;
                 buf[len] = '\0';
                 tty_backspace();
-                serial_write_str("\b \b");
+                uart_write_str("\b \b");
             }
             else if (c == 27)
             {
