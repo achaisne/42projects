@@ -1,5 +1,5 @@
-#ifndef TTY_H
-#define TTY_H
+
+#pragma once
 
 #define NUM_TTYS 4
 
@@ -35,4 +35,3 @@ void tty_switch(int n);
 // Set text and background color
 void tty_set_color(char fg, char bg);
 
-#endif // TTY_H
