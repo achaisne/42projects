@@ -1,5 +1,5 @@
 
-#include "keyboard.h"
+#include "PS2.h"
 #include "tty.h"
 #include "printk.h"
 #include "kernel.h"
@@ -54,7 +54,7 @@ static char decode_scancode(unsigned char scancode)
     return c;
 }
 
-void keyboard_handle_scancode(unsigned char scancode)
+void ps2_handle_scancode(unsigned char scancode)
 {
     bool is_release = scancode & 0x80;
     unsigned char key = scancode & 0x7F;
@@ -101,12 +101,7 @@ void keyboard_handle_scancode(unsigned char scancode)
     }
 }
 
-void keyboard_init()
-{
-    // Nothing to do for a basic PS/2 keyboard
-}
-
-char keyboard_getchar()
+char ps2_read_char()
 {
     unsigned char scancode = 0;
     while (1)
@@ -148,4 +143,9 @@ char keyboard_getchar()
                 return c;
         }
     }
+}
+
+int ps2_can_read()
+{
+    return (inb(0x64) & 0x01);
 }

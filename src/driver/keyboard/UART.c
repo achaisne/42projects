@@ -1,9 +1,9 @@
 #include "kernel.h"
-#include "serial.h"
+#include "UART.h"
 
 #define COM1_BASE 0x3F8
 
-void serial_init(void)
+void uart_init(void)
 {
     outb(COM1_BASE + 1, 0x00); // Disable interrupts
     outb(COM1_BASE + 3, 0x80); // Enable DLAB
@@ -14,14 +14,14 @@ void serial_init(void)
     outb(COM1_BASE + 4, 0x0B); // IRQs enabled, RTS/DSR set
 }
 
-int serial_can_read(void)
+int uart_can_read(void)
 {
     return inb(COM1_BASE + 5) & 0x01;
 }
 
-char serial_read_char(void)
+char uart_read_char(void)
 {
-    while (!serial_can_read())
+    while (!uart_can_read())
     {
         // spin (should not)
     }
@@ -39,7 +39,7 @@ static int serial_tx_empty(void)
     return inb(COM1_BASE + 5) & 0x20;
 }
 
-void serial_write_char(char c)
+void uart_write_char(char c)
 {
     if (c == '\n')
     {
@@ -51,13 +51,13 @@ void serial_write_char(char c)
     }
     while (!serial_tx_empty())
     {
-        // spin lock
+        // spin
     }
     outb(COM1_BASE + 0, c);
 }
 
-void serial_write_str(const char *s)
+void uart_write_str(const char *s)
 {
     while (*s)
-        serial_write_char(*s++);
+        uart_write_char(*s++);
 }

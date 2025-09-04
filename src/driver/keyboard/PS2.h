@@ -5,7 +5,7 @@
 
 #include "kernel.h"
 
-void keyboard_init();
-char keyboard_getchar();
+char ps2_read_char();
+int ps2_can_read();
 
 #endif // KEYBOARD_H
