@@ -1,6 +1,6 @@
 AS = nasm
 CC = gcc
-LD = ld
+LD = gcc
 
 QEMU ?= qemu-system-i386
 GRUB_MKRESCUE ?= grub-mkrescue
@@ -18,9 +18,9 @@ COBJS = $(addprefix $(OBJ)/,$(CFILES:.c=.o))
 SOBJS = $(addprefix $(OBJ)/,$(SFILES:.s=.o))
 OBJS  = $(SOBJS) $(COBJS)
 
-CFLAGS = -m32 -g -ffreestanding -fno-stack-protector -fno-pic -Wall -Wextra -I$(INC)
+CFLAGS = -m32 -g -ffreestanding -fno-stack-protector -fno-builtin -fno-pie -Wall -Wextra -I$(INC)
 ASFLAGS = -f elf32 -g -F dwarf
-LDFLAGS = -m elf_i386 -nostdlib -T linker.ld
+LDFLAGS = -m32 -nostdlib -nodefaultlibs -ffreestanding -no-pie -Wl,-T,linker.ld -Wl,--build-id=none
 
 KERNEL = $(BIN)/kfs
 
