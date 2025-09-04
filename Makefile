@@ -57,13 +57,13 @@ kfs.iso: $(KERNEL) boot/grub/grub.cfg
 	cp boot/grub/grub.cfg iso/boot/grub/grub.cfg
 	$(GRUB_MKRESCUE) -o $@ iso
 
-run-serial: kfs.iso
-	$(QEMU) -serial mon:stdio -cdrom kfs.iso
+run: kfs.iso
+	$(QEMU) -monitor none -serial stdio -cdrom kfs.iso
 
-debug-serial: kfs.iso
-	$(QEMU) -S -gdb tcp::$(GDBPORT) -serial mon:stdio -cdrom kfs.iso
+debug: kfs.iso
+	$(QEMU) -S -gdb tcp::$(GDBPORT) -monitor none -serial stdio -cdrom kfs.iso
 
 clean:
 	rm -rf $(OBJ_DIR) $(KERNEL) kfs.iso iso
 
-.PHONY: all iso run-serial debug-serial clean
+.PHONY: all iso run debug clean
