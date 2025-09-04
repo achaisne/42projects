@@ -1,15 +1,18 @@
 #include "printk.h"
 #include "tty.h"
+#include "serial.h"
 #include <stdarg.h>
 
 static void print_char(char c)
 {
     tty_putc(c);
+    serial_write_char(c);
 }
 
 static void print_str(const char *s)
 {
     tty_putstr(s);
+    serial_write_str(s);
 }
 
 static void print_dec(int n)
