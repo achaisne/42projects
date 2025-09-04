@@ -22,12 +22,10 @@ void outb(unsigned short port, unsigned char val)
 
 char kernel_getchar(void)
 {
-    for (;;)
+    while (true)
     {
         if (serial_can_read())
             return serial_read_char();
-
-        // Check keyboard controller status (OBF bit)
         if (inb(0x64) & 0x01)
             return keyboard_getchar();
     }
