@@ -46,8 +46,6 @@ void shell_run(void)
         while (1)
         {
             c = kernel_getchar();
-            if (c == 0)
-                continue;
             if (c == '\n' || c == '\r')
             {
                 buf[len] = '\0';
