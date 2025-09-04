@@ -1,0 +1,24 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Kernel (QEMU GDB)",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/boot/kfs",
+      "cwd": "${workspaceFolder}",
+      "MIMode": "gdb",
+      "miDebuggerPath": "gdb",
+      "miDebuggerServerAddress": "localhost:${config:ftkfs.gdbPort}",
+      "miDebuggerArgs": "--nx",
+      "launchCompleteCommand": "None",
+      "stopAtEntry": true,
+      "externalConsole": false,
+      "preLaunchTask": "qemu: debug",
+      "setupCommands": [
+        { "description": "Force 32-bit arch", "text": "set architecture i386", "ignoreFailures": true },
+        { "description": "Show next instruction", "text": "set disassemble-next-line on", "ignoreFailures": true }
+      ]
+    }
+  ]
+}

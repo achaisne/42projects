@@ -1,0 +1,39 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "qemu: debug",
+      "type": "shell",
+      "command": "make debug",
+      "options": {
+        "env": {
+          "GDBPORT": "${config:ftkfs.gdbPort}"
+        }
+      },
+      "isBackground": true,
+      "presentation": {
+        "reveal": "silent",
+        "panel": "dedicated",
+        "clear": false
+      },
+      "problemMatcher": {
+        "owner": "qemu-gdb",
+        "fileLocation": "absolute",
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": ".*",
+          "endsPattern": "(W|w)aiting.*(gdb|connection)|tcp::[0-9]+|listening on port"
+        },
+        "pattern": {
+          "regexp": ".^"
+        }
+      }
+    },
+    {
+      "label": "build",
+      "type": "shell",
+      "command": "make",
+      "group": "build"
+    }
+  ]
+}
