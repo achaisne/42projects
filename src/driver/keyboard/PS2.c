@@ -103,19 +103,20 @@ void ps2_handle_scancode(unsigned char scancode)
 
 char ps2_read_char()
 {
-    unsigned char scancode = 0;
-    while (1)
+    // Non-bloquant: consomme tous les scancodes disponibles puis
+    // renvoie un caractère s'il y en a un, sinon 0.
+    while (inb(0x64) & 0x01)
     {
-        scancode = inb(0x60);
+        unsigned char scancode = inb(0x60);
 
-        // Ignorer les scancodes de statut du contrôleur clavier
+        // Ignorer les scancodes de statut/ACK
         if (scancode == 0 || scancode == 0xFA || scancode == 0xFE)
             continue;
 
         bool is_release = scancode & 0x80;
         unsigned char key = scancode & 0x7F;
 
-        // Mettre à jour l'état des touches spéciales même si on n'affiche pas
+        // Mettre à jour l'état des touches spéciales
         if (scancode == 0x2A || scancode == 0x36)
             shift_pressed = 1;
         else if (scancode == (0x2A | 0x80) || scancode == (0x36 | 0x80))
@@ -143,6 +144,7 @@ char ps2_read_char()
                 return c;
         }
     }
+    return 0;
 }
 
 int ps2_can_read()

@@ -9,6 +9,10 @@ char kernel_getchar(void)
         if (uart_can_read())
             return uart_read_char();
         if (ps2_can_read())
-            return ps2_read_char();
+        {
+            char c = ps2_read_char();
+            if (c)
+                return c;
+        }
     }
 }
