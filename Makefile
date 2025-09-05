@@ -1,6 +1,6 @@
 AS           := nasm
-CC           := gcc
-LD           := ld
+CC           ?= gcc
+LD           ?= gcc
 
 QEMU         ?= qemu-system-i386
 GRUB_MKRESCUE?= grub-mkrescue
@@ -27,7 +27,7 @@ CPPFLAGS     := $(addprefix -I,$(INCLUDE_DIRS))
 
 CFLAGS       := -m32 -g -ffreestanding -fno-stack-protector -fno-builtin -fno-pie -Wall -Wextra $(CPPFLAGS)
 ASFLAGS      := -f elf32 -g -F dwarf
-LDFLAGS      := -m elf_i386 -nostdlib -T linker.ld --build-id=none
+LDFLAGS      := -nostdlib -T linker.ld
 
 all: $(KERNEL)
 
@@ -45,7 +45,7 @@ $(OBJ_DIR)/%.o: $(SRC_DIR)/%.s | $(OBJ_DIR)
 	$(AS) $(ASFLAGS) $< -o $@
 
 $(KERNEL): $(OBJS) | $(BIN_DIR)
-	$(LD) $(LDFLAGS) -o $@ $(OBJS)
+	$(LD) $(LDFLAGS) -o $@ $(OBJS) -lgcc
 
 
 iso: kfs.iso
