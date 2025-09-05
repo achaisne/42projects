@@ -27,7 +27,7 @@ CPPFLAGS     := $(addprefix -I,$(INCLUDE_DIRS))
 
 CFLAGS       := -m32 -g -ffreestanding -fno-stack-protector -fno-builtin -fno-pie -Wall -Wextra $(CPPFLAGS)
 ASFLAGS      := -f elf32 -g -F dwarf
-LDFLAGS      := -nostdlib -T linker.ld
+LDFLAGS      := -m elf_i386 -z noexecstack -nostdlib -T linker.ld -no-pie
 
 all: $(KERNEL)
 
@@ -45,7 +45,7 @@ $(OBJ_DIR)/%.o: $(SRC_DIR)/%.s | $(OBJ_DIR)
 	$(AS) $(ASFLAGS) $< -o $@
 
 $(KERNEL): $(OBJS) | $(BIN_DIR)
-	$(LD) $(LDFLAGS) -o $@ $(OBJS) -lgcc
+	$(LD) $(LDFLAGS) -o $@ $(OBJS)
 
 
 iso: kfs.iso
