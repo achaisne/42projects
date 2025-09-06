@@ -6,5 +6,6 @@
  */
 #pragma once
 
-#include "architecture/x86.h"
+#define ALIGN_UP(x, align) (((x) + ((align) - 1)) & ~((align) - 1))
 
+#include "architecture/x86.h"

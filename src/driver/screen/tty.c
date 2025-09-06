@@ -141,3 +141,15 @@ void tty_set_color(char fg, char bg)
         bg = 0xF;
     tty_colors[active_tty] = ((bg & 0x0F) << 4) | (fg & 0x0F);
 }
+
+void tty_clear(void)
+{
+    char *buf = tty_buffers[active_tty];
+    uint16_t pattern = ((unsigned char)VGA_LIGHT_GRAY << 8) | ' ';
+    uint16_t *buf16 = (uint16_t *)buf;
+    for (int j = 0; j < VGA_WIDTH * VGA_HEIGHT; j++)
+        buf16[j] = pattern;
+    tty_cursor_col[active_tty] = 0;
+    tty_cursor_row[active_tty] = 0;
+    screen_update_buffer(buf, 0, 0);
+}

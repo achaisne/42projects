@@ -4,7 +4,7 @@
 #include "shell.h"
 #include "UART.h"
 
-void main(void)
+void kernel_main(void)
 {
     uart_init();
     tty_init();

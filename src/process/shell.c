@@ -12,21 +12,29 @@ void shell_help(void)
 {
     printk(
         "Available debug commands:\n"
-        "  help       - Show this help\n"
-        "  reboot     - Reboot the machine\n"
-        "  off        - Power off the machine\n"
-        "  cpuid      - Show CPU vendor/family/model/features\n");
+        "  help                 - Show this help\n"
+        "  reboot               - Reboot the machine\n"
+        "  halt                 - Power halt the machine\n"
+        "  clear                - Clear the screen\n"
+        "  cpuid                - Show CPU vendor/family/model/features\n"
+        "  print-kernel-stack   - Print the current kernel stack (for debugging purposes)\n"
+        "  print-registers      - Print the current CPU registers (for debugging purposes)\n");
 }
 
-static void shell_off(void)
+static void shell_halt(void)
 {
-    // ACPI off pour QEMU/Bochs (write word)
+    // ACPI halt pour QEMU/Bochs (write word)
     outw(0x604, 0x2000);
     // Boucle infinie si jamais l'ACPI échoue
     while (1)
     {
         asm volatile("hlt");
     }
+}
+
+static void shell_clear(void)
+{
+    tty_clear();
 }
 
 static void shell_reboot(void)
@@ -93,16 +101,52 @@ static void shell_print_cpuid()
     }
 }
 
+// TODO: revoir la fonction printk pour afficher des pointeurs avec padding
+static void shell_print_kernel_stack()
+{
+    uint32_t esp;
+    asm volatile("movl %%esp, %0" : "=r"(esp));
+    uint32_t *ptr = (uint32_t *)esp;
+    printk("Stack dump from ESP=%p:\n", ptr);
+    for (int i = 0; i < 16; i++)
+    {
+        printk("  %x: %x\n", ptr, *ptr);
+        ptr++;
+    }
+}
+// TODO: revoir la fonction printk pour afficher des pointeurs avec padding
+
+static void shell_print_registers()
+{
+    uint32_t eax, ebx, ecx, edx, esi, edi, ebp, esp;
+    asm volatile("movl %%eax, %0" : "=r"(eax));
+    asm volatile("movl %%ebx, %0" : "=r"(ebx));
+    asm volatile("movl %%ecx, %0" : "=r"(ecx));
+    asm volatile("movl %%edx, %0" : "=r"(edx));
+    asm volatile("movl %%esi, %0" : "=r"(esi));
+    asm volatile("movl %%edi, %0" : "=r"(edi));
+    asm volatile("movl %%ebp, %0" : "=r"(ebp));
+    asm volatile("movl %%esp, %0" : "=r"(esp));
+    printk("EAX=%x EBX=%x ECX=%x EDX=%x\n", eax, ebx, ecx, edx);
+    printk("ESI=%x EDI=%x EBP=%x ESP=%x\n", esi, edi, ebp, esp);
+}
+
 static void interpret(char *buf)
 {
     if (!strcmp(buf, "reboot"))
         shell_reboot();
-    else if (!strcmp(buf, "off"))
-        shell_off();
+    else if (!strcmp(buf, "halt"))
+        shell_halt();
+    else if (!strcmp(buf, "clear"))
+        shell_clear();
     else if (!strcmp(buf, "help"))
         shell_help();
     else if (!strcmp(buf, "cpuid"))
         shell_print_cpuid();
+    else if (!strcmp(buf, "print-kernel-stack"))
+        shell_print_kernel_stack();
+    else if (!strcmp(buf, "print-registers"))
+        shell_print_registers();
     else if (buf[0])
         printk("Unknown command\n");
 }

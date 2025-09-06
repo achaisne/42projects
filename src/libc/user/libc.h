@@ -1,8 +1,15 @@
 
 #pragma once
 
-#include "stdbool.h"
+#include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
+
+// Functions required by GCC
+void *memset(void *s, int c, size_t n);
+void *memcpy(void *dest, const void *src, size_t n);
+void *memmove(void *dest, const void *src, size_t n);
+int memcmp(const void *s1, const void *s2, size_t n);
 
 int strcmp(const char *s1, const char *s2);
 unsigned int strlen(const char *s);

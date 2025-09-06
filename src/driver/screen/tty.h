@@ -34,4 +34,4 @@ void tty_putstr(const char *str);
 void tty_switch(int n);
 // Set text and background color
 void tty_set_color(char fg, char bg);
-
+void tty_clear(void);

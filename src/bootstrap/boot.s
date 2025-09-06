@@ -6,7 +6,7 @@ section .multiboot ; A spec that standardizes how a bootloader (like GRUB) loads
     dd -(0x1BADB002+0x0) ; checksum
 section .text ; Code section
     global _start
-    extern main
+    extern kernel_main
     ; Set GDT
     %define GDT_BASE  0x00000800 ; subject ask
     %define GDT_SIZE  (8*7) ; (kernel * 3 + user * 3 + null) * 8bit
@@ -50,7 +50,7 @@ section .text ; Code section
         mov     ss, ax        ; reload stack segment
         mov     esp, 0x9FC00  ; temporary stack below 1MiB and below VGA GRUB and others memory reserved usage.
         ; --- jump to C --------------------------------------------------------
-        call    main
+        call    kernel_main
     .halt:
         hlt
         jmp     .halt
