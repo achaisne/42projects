@@ -25,7 +25,7 @@ OBJS         := $(SOBJS) $(COBJS)
 INCLUDE_DIRS := $(shell find $(SRC_DIR) -type d)
 CPPFLAGS     := $(addprefix -I,$(INCLUDE_DIRS))
 
-CFLAGS       := -m32 -g -ffreestanding -fno-stack-protector -fno-builtin -fno-pie -Wall -Wextra $(CPPFLAGS)
+CFLAGS       := -m32 -g -ffreestanding -fno-stack-protector -fno-builtin -fno-pie -Werror -Wall -Wextra $(CPPFLAGS)
 ASFLAGS      := -f elf32 -g -F dwarf
 LDFLAGS      := -m32 -nostdlib -no-pie -Wl,-z,noexecstack -Wl,--build-id=none -Wl,-T,linker.ld
 
@@ -66,5 +66,7 @@ debug: kfs.iso
 
 clean:
 	rm -rf $(OBJ_DIR) $(KERNEL) kfs.iso iso
+
+re: clean all
 
 .PHONY: all iso run debug clean

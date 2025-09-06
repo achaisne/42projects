@@ -29,3 +29,7 @@ VS Code Debugging
 Notes
 - The Makefile emits full debug info (`-g` for C, DWARF for NASM) so source breakpoints work.
 - If the GDB port is busy, either kill the process using it or change the port (`GDBPORT` / `ftkfs.gdbPort`).
+
+Code style
+- If you see some errors in the code do : // error ? reason
+- If you have time to investigate errors do a research for "// error ?" then try to fix it

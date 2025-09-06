@@ -3,7 +3,7 @@
 #include "UART.h"
 #include <stdarg.h>
 
-static void print_char(char c)
+static void print_char(char c) // error ? verify unsigned char instead of char
 {
     tty_putc(c);
     uart_write_char(c);
@@ -27,11 +27,8 @@ static void print_dec(int n)
         neg = 1;
         u = (unsigned int)(-(n + 1)) + 1;
     }
-
     if (u == 0)
-    {
         buf[i++] = '0';
-    }
     else
     {
         while (u > 0)
@@ -90,25 +87,15 @@ void printk(const char *fmt, ...)
         {
             ++p;
             if (*p == 's')
-            {
                 print_str(va_arg(args, const char *));
-            }
             else if (*p == 'c')
-            {
-                print_char(va_arg(args, int));
-            }
+                print_char(va_arg(args, int)); // error ? int instead of unsigned char ?
             else if (*p == 'd')
-            {
                 print_dec(va_arg(args, int));
-            }
             else if (*p == 'x')
-            {
                 print_hex(va_arg(args, unsigned int));
-            }
             else if (*p == '%')
-            {
                 print_char('%');
-            }
             else if (*p == 'C')
             {
                 char bg = *(p + 1);
@@ -124,7 +111,7 @@ void printk(const char *fmt, ...)
                 else
                 {
                     print_char('%');
-                    print_char('C');
+                    print_char('C'); // error ? just to be more elegant *p instead of 'C'
                 }
             }
             else
@@ -134,9 +121,7 @@ void printk(const char *fmt, ...)
             }
         }
         else
-        {
             print_char(*p);
-        }
     }
     va_end(args);
 }
