@@ -1,6 +1,6 @@
 AS           := nasm
-CC           ?= gcc
-LD           ?= gcc
+GCC          ?= gcc
+LD           = $(GCC)
 
 QEMU         ?= qemu-system-i386
 GRUB_MKRESCUE?= grub-mkrescue
@@ -27,7 +27,8 @@ CPPFLAGS     := $(addprefix -I,$(INCLUDE_DIRS))
 
 CFLAGS       := -m32 -g -ffreestanding -fno-stack-protector -fno-builtin -fno-pie -Wall -Wextra $(CPPFLAGS)
 ASFLAGS      := -f elf32 -g -F dwarf
-LDFLAGS      := -m elf_i386 -z noexecstack -nostdlib -T linker.ld -no-pie
+LDFLAGS      := -m32 -nostdlib -no-pie -Wl,-z,noexecstack -Wl,--build-id=none -Wl,-T,linker.ld
+
 
 all: $(KERNEL)
 
@@ -37,7 +38,7 @@ $(OBJ_DIR) $(BIN_DIR):
 # C compilation - ensure obj subdirs exist
 $(OBJ_DIR)/%.o: $(SRC_DIR)/%.c | $(OBJ_DIR)
 	@mkdir -p $(dir $@)
-	$(CC) $(CFLAGS) -c $< -o $@
+	$(GCC) $(CFLAGS) -c $< -o $@
 
 # Assembly (NASM) - ensure obj subdirs exist
 $(OBJ_DIR)/%.o: $(SRC_DIR)/%.s | $(OBJ_DIR)
