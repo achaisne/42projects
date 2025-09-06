@@ -41,9 +41,7 @@ static void shell_reboot(void)
 static void shell_print_cpuid()
 {
     if (!has_cpuid())
-    {
         printk("CPUID not supported on this CPU\n");
-    }
     else
     {
         generals_regs_t r0, r1;

@@ -33,3 +33,5 @@ Notes
 Code style
 - If you see some errors in the code do : // error ? reason
 - If you have time to investigate errors do a research for "// error ?" then try to fix it
+- If you can avoid braket "{}" avoid it. If you see some bracket that could be avoid, remove them.
+- You are encouraged to put instruction on the return line statement.
