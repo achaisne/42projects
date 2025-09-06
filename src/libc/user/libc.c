@@ -17,3 +17,12 @@ unsigned int strlen(const char *s)
         len++;
     return len;
 }
+bool is_in_char(char c, char *tab, size_t tab_size)
+{
+    for (size_t i = 0; i < tab_size; i++)
+    {
+        if (c == tab[i])
+            return (true);
+    }
+    return (false);
+}
