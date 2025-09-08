@@ -1,7 +1,7 @@
 DOCKER ?= docker
 DOCKER_IMAGE ?= ft-kfs-build:latest
-DOCKER_WORKDIR ?= /work
-DOCKER_USER_FLAGS ?= -u $(shell id -u):$(shell id -g)
+DOCKER_WORKDIR := /work
+DOCKER_USER_FLAGS := -u $(shell id -u):$(shell id -g)
 DOCKER_RUN := $(DOCKER) run --rm -t $(DOCKER_USER_FLAGS) -v "$(CURDIR):$(DOCKER_WORKDIR)" -w "$(DOCKER_WORKDIR)" $(DOCKER_IMAGE)
 
 AS := $(DOCKER_RUN) nasm
