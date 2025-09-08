@@ -1,62 +1,62 @@
-AS           := nasm
-GCC          ?= gcc
-LD           = $(GCC)
+DOCKER ?= docker
+DOCKER_IMAGE ?= ft-kfs-build:latest
+DOCKER_WORKDIR ?= /work
+DOCKER_USER_FLAGS ?= -u $(shell id -u):$(shell id -g)
+DOCKER_RUN := $(DOCKER) run --rm -t $(DOCKER_USER_FLAGS) -v "$(CURDIR):$(DOCKER_WORKDIR)" -w "$(DOCKER_WORKDIR)" $(DOCKER_IMAGE)
 
-QEMU         ?= qemu-system-i386
-GRUB_MKRESCUE?= grub-mkrescue
-GDBPORT      ?= 26000
+AS := $(DOCKER_RUN) nasm
+GCC := $(DOCKER_RUN) gcc
+LD := $(GCC)
 
-# Project layout
-SRC_DIR      := src
-OBJ_DIR      := obj
-BIN_DIR      := boot
-KERNEL       := $(BIN_DIR)/kfs
+QEMU ?= qemu-system-i386
+GRUB_MKRESCUE:= $(DOCKER_RUN) grub-mkrescue
+GDBPORT ?= 26000
 
-# Discover sources recursively
-C_SOURCES    := $(shell find $(SRC_DIR) -type f -name '*.c')
-ASM_SOURCES  := $(shell find $(SRC_DIR) -type f -name '*.s')
+SRC_DIR := src
+OBJ_DIR := obj
+BIN_DIR := boot
+KERNEL := $(BIN_DIR)/kfs
 
-# Object mapping
-COBJS        := $(patsubst $(SRC_DIR)/%.c,$(OBJ_DIR)/%.o,$(C_SOURCES))
-SOBJS        := $(patsubst $(SRC_DIR)/%.s,$(OBJ_DIR)/%.o,$(ASM_SOURCES))
-OBJS         := $(SOBJS) $(COBJS)
+C_SOURCES := $(shell find $(SRC_DIR) -type f -name '*.c')
+ASM_SOURCES := $(shell find $(SRC_DIR) -type f -name '*.s')
 
-# Include all source subdirectories for headers
+COBJS := $(patsubst $(SRC_DIR)/%.c,$(OBJ_DIR)/%.o,$(C_SOURCES))
+SOBJS := $(patsubst $(SRC_DIR)/%.s,$(OBJ_DIR)/%.o,$(ASM_SOURCES))
+OBJS := $(SOBJS) $(COBJS)
+DEPS := $(COBJS:.o=.d)
+
 INCLUDE_DIRS := $(shell find $(SRC_DIR) -type d)
-CPPFLAGS     := $(addprefix -I,$(INCLUDE_DIRS))
+CPPFLAGS := $(addprefix -I,$(INCLUDE_DIRS))
 
-CFLAGS       := -m32 -g -ffreestanding -fno-stack-protector -fno-builtin -fno-pie -Werror -Wall -Wextra $(CPPFLAGS)
-ASFLAGS      := -f elf32 -g -F dwarf
-LDFLAGS      := -m32 -nostdlib -no-pie -Wl,-z,noexecstack -Wl,--build-id=none -Wl,-T,linker.ld
+CFLAGS := -m32 -g -ffreestanding -fno-stack-protector -fno-builtin -fno-pie -Werror -Wall -Wextra $(CPPFLAGS)
+CFLAGS += -MMD -MP
+ASFLAGS := -f elf32 -g -F dwarf
+LDFLAGS := -m32 -nostdlib -no-pie -Wl,-z,noexecstack -Wl,--build-id=none -Wl,-T,linker.ld
+-include $(DEPS)
 
+all: docker-build $(KERNEL)
 
-all: $(KERNEL)
-
-$(OBJ_DIR) $(BIN_DIR):
-	@mkdir -p $@
-
-# C compilation - ensure obj subdirs exist
-$(OBJ_DIR)/%.o: $(SRC_DIR)/%.c | $(OBJ_DIR)
+$(OBJ_DIR)/%.o: $(SRC_DIR)/%.c
 	@mkdir -p $(dir $@)
 	$(GCC) $(CFLAGS) -c $< -o $@
 
-# Assembly (NASM) - ensure obj subdirs exist
-$(OBJ_DIR)/%.o: $(SRC_DIR)/%.s | $(OBJ_DIR)
+$(OBJ_DIR)/%.o: $(SRC_DIR)/%.s
 	@mkdir -p $(dir $@)
 	$(AS) $(ASFLAGS) $< -o $@
 
-$(KERNEL): $(OBJS) | $(BIN_DIR)
+$(KERNEL): $(OBJS) linker.ld
+	@mkdir -p $(dir $@)
 	$(LD) $(LDFLAGS) -o $@ $(OBJS)
 
-
-iso: kfs.iso
-
-kfs.iso: $(KERNEL) boot/grub/grub.cfg
+kfs.iso: docker-build $(KERNEL) boot/grub/grub.cfg
 	rm -rf iso
 	mkdir -p iso/boot/grub
 	cp $(KERNEL) iso/boot/kfs
 	cp boot/grub/grub.cfg iso/boot/grub/grub.cfg
 	$(GRUB_MKRESCUE) -o $@ iso
+
+docker-build:
+	$(DOCKER) build -t $(DOCKER_IMAGE) -f Dockerfile .
 
 run: kfs.iso
 	$(QEMU) -monitor none -serial stdio -cdrom kfs.iso
@@ -69,4 +69,4 @@ clean:
 
 re: clean all
 
-.PHONY: all iso run debug clean
+.PHONY: all run debug clean docker-build
