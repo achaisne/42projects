@@ -68,7 +68,6 @@ void tty_putc(char c)
     }
     else
     {
-        // écrase le caractère à la position du curseur
         int pos = *row * VGA_WIDTH + *col;
         buf[pos * 2] = c;
         buf[pos * 2 + 1] = color;
@@ -97,7 +96,6 @@ void tty_backspace(void)
 
     int pos = *row * VGA_WIDTH + *col;
 
-    // Si on n'est pas en début de ligne, on recule le curseur
     if (*col > 0)
     {
         (*col)--;
@@ -111,12 +109,10 @@ void tty_backspace(void)
     }
     else
     {
-        // Déjà en haut à gauche, rien à faire
         screen_update_buffer(buf, *col, *row);
         return;
     }
 
-    // Efface le caractère précédent
     buf[pos * 2] = ' ';
     buf[pos * 2 + 1] = color;
     screen_update_buffer(buf, *col, *row);

@@ -24,8 +24,7 @@ void screen_update_buffer(const char *buf, int col, int row)
         ((volatile char *)VGA_ADDRESS)[i] = buf[i];
     int idx = (row * VGA_WIDTH + col) * 2;
     volatile char *video = (volatile char *)VGA_ADDRESS;
-    video[idx + 1] ^= 0x70; // Invert color at cursor position
-    if (video[idx] == 0)
-        video[idx] = ' ';
+    video[idx + 1] ^= 0x70;
+    video[idx] = ' ';
     move_screen_cursor(col, row);
 }

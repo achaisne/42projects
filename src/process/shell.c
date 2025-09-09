@@ -23,9 +23,7 @@ void shell_help(void)
 
 static void shell_halt(void)
 {
-    // ACPI halt pour QEMU/Bochs (write word)
     outw(0x604, 0x2000);
-    // Boucle infinie si jamais l'ACPI échoue
     while (1)
     {
         asm volatile("hlt");
@@ -39,7 +37,6 @@ static void shell_clear(void)
 
 static void shell_reboot(void)
 {
-    // Redémarrage via le contrôleur clavier (méthode classique x86)
     unsigned char good = 0x02;
     while (good & 0x02)
         good = inb(0x64);
@@ -101,17 +98,26 @@ static void shell_print_cpuid()
     }
 }
 
-// TODO: revoir la fonction printk pour afficher des pointeurs avec padding
 static void shell_print_kernel_stack()
 {
     uint32_t esp;
     asm volatile("movl %%esp, %0" : "=r"(esp));
-    uint32_t *ptr = (uint32_t *)esp;
-    printk("Stack dump from ESP=%p:\n", ptr);
-    for (int i = 0; i < 16; i++)
+    unsigned char *ptr = (unsigned char *)esp;
+    int lines = 8;
+    int bytes_per_line = 16;
+    printk("Stack hexdump from ESP=%#x:\n", ptr);
+    for (int l = 0; l < lines; l++)
     {
-        printk("  %x: %x\n", ptr, *ptr);
-        ptr++;
+        unsigned char ascii[17];
+        ascii[16] = '\0';
+        printk("%08x: ", (uint32_t)(ptr + l * bytes_per_line));
+        for (int i = 0; i < bytes_per_line; i++)
+        {
+            unsigned char val = ptr[l * bytes_per_line + i];
+            printk("%02x ", val);
+            ascii[i] = (val >= 32 && val <= 126) ? val : '.';
+        }
+        printk(" |%s|\n", ascii);
     }
 }
 // TODO: revoir la fonction printk pour afficher des pointeurs avec padding

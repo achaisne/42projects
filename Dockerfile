@@ -1,4 +1,4 @@
-FROM debian
+FROM --platform=linux/amd64 debian
 
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -9,15 +9,15 @@ ENV DEBIAN_FRONTEND=noninteractive
 # - xorriso, mtools: required by grub-mkrescue
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
-        build-essential \
-        gcc-multilib \
-        nasm \
-        xorriso \
-        mtools \
-        grub-pc-bin \
-        grub-common \
-        binutils \
-        ca-certificates \
+    build-essential \
+    gcc-multilib \
+    nasm \
+    xorriso \
+    mtools \
+    grub-pc-bin \
+    grub-common \
+    binutils \
+    ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
 # Default workdir when running tools in the container

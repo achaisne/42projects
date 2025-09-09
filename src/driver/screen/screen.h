@@ -7,6 +7,4 @@
 
 #include "kernel.h"
 
-// Update the VGA buffer at position (col, row)
 void screen_update_buffer(const char *buf, int col, int row);
-
