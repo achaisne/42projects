@@ -4,7 +4,11 @@
 
 static char tty_buffers[NUM_TTYS][VGA_WIDTH * VGA_HEIGHT * 2];
 static int active_tty = 0;
-static char tty_colors[NUM_TTYS] = {0x0F, 0x0F, 0x0F, 0x0F};
+int tty_current(void)
+{
+    return active_tty;
+}
+static char tty_colors[NUM_TTYS] = {0x07, 0x07, 0x07, 0x07};
 static int tty_cursor_col[NUM_TTYS] = {0};
 static int tty_cursor_row[NUM_TTYS] = {0};
 
@@ -39,7 +43,13 @@ void tty_init(void)
             buf[j * 2] = ' ';
             buf[j * 2 + 1] = VGA_LIGHT_GRAY;
         }
-        tty_cursor_col[i] = 0;
+        buf[0] = '4';
+        buf[1] = 0x1E;
+        buf[2] = '2';
+        buf[3] = 0x1E;
+        buf[4] = '>';
+        buf[6] = ' ';
+        tty_cursor_col[i] = 4;
         tty_cursor_row[i] = 0;
     }
 }

@@ -32,6 +32,8 @@ void tty_backspace(void);
 void tty_putstr(const char *str);
 // Switch to TTY (0 to NUM_TTYS-1)
 void tty_switch(int n);
+// Get the index of the current TTY
+int tty_current(void);
 // Set text and background color
 void tty_set_color(char fg, char bg);
 void tty_clear(void);

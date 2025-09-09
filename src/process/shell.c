@@ -1,9 +1,9 @@
 
+#include "tty.h"    // pour NUM_TTYS, tty_current, tty_clear
+#include "printk.h" // pour printk
 #include "shell.h"
-#include "tty.h"
 #include "kernel.h"
 #include "libc.h"
-#include "printk.h"
 #include "x86.h"
 #include "UART.h"
 #include "keyboard.h"
@@ -150,47 +150,67 @@ static void interpret(char *buf)
     else if (buf[0])
         printk("Unknown command\n");
 }
+#define SHELL_BUF_SIZE 75
+static char shell_buffers[NUM_TTYS][SHELL_BUF_SIZE];
 
-static void get_line(char *buf, unsigned int buflen)
+static void get_line() // char *buf, unsigned int buflen)
 {
+    char *buf = shell_buffers[tty_current()];
+    // On récupère la longueur courante du buffer (utile si on revient sur un TTY déjà utilisé)
+    // buf[0] = 0;
     unsigned int len = 0;
-    char ignored[] = {27};
-    char c;
+    while (buf[len] && len < SHELL_BUF_SIZE - 1)
+        len++;
+
     while (1)
     {
-        c = kernel_getchar();
-        if (!is_in_char(c, ignored, sizeof(ignored)))
+        ps2_key_event_t ev = keyboard_read_event();
+        // Gestion des touches spéciales (exemple : Alt+F1 à F4)
+        if (ev.special && (ev.mods & 0x04)) // Alt + Fn
         {
-            if (c == '\n' || c == '\r')
+            int screen_num = ev.special - 1; // F1=1, F2=2, ...
+            if (screen_num >= 0 && screen_num < NUM_TTYS)
             {
-                buf[len] = '\0';
-                printk("\n");
-                break;
+                buf = shell_buffers[screen_num];
+                tty_switch(screen_num);
+                len = 0;
+                while (buf[len] && len < SHELL_BUF_SIZE - 1)
+                    len++;
             }
-            else if (c == '\b' && len > 0)
-            {
-                len--;
-                buf[len] = '\0';
-                tty_backspace();
-                uart_write_str("\b \b");
-            }
-            else if (len < buflen - 1 && c >= 32 && c < 127)
-            {
-                buf[len++] = c;
-                buf[len] = '\0';
-                printk("%c", c);
-            }
+            continue;
         }
+
+        if (ev.ascii == '\n' || ev.ascii == '\r')
+        {
+            buf[len] = '\0';
+            printk("\n");
+            break;
+        }
+        else if (ev.ascii == '\b' && len > 0)
+        {
+            len--;
+            buf[len] = '\0';
+            tty_backspace();
+            uart_write_str("\b \b");
+        }
+        else if (len < SHELL_BUF_SIZE - 1 && ev.ascii >= 32 && ev.ascii < 127)
+        {
+            buf[len++] = ev.ascii;
+            buf[len] = '\0';
+            printk("%c", ev.ascii);
+        }
+        // Sinon, ignorer (touche non imprimable ou spéciale)
     }
 }
 
 void shell_run(void)
 {
-    char buf[75];
     while (1)
     {
-        printk("kfs> ");
-        get_line(buf, sizeof(buf));
+        get_line();
+        char *buf = shell_buffers[tty_current()];
         interpret(buf);
+        buf[0] = 0;
+        printk("%C1E42%C07> ");
     }
 }
