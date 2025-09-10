@@ -1,4 +1,4 @@
-FROM --platform=linux/amd64 debian
+FROM --platform=linux/amd64 ubuntu:latest
 
 ENV DEBIAN_FRONTEND=noninteractive
 

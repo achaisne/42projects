@@ -52,7 +52,8 @@ kfs.iso: docker-build $(KERNEL) boot/grub/grub.cfg
 	mkdir -p iso/boot/grub
 	cp $(KERNEL) iso/boot/kfs
 	cp boot/grub/grub.cfg iso/boot/grub/grub.cfg
-	$(GRUB_MKRESCUE) -o $@ iso
+	# Optimisation maximale possible sur Ubuntu : modules, locales, polices
+	$(GRUB_MKRESCUE) -o $@ iso --modules="normal multiboot" --locales="" --fonts=""
 
 docker-build:
 	$(DOCKER) build -t $(DOCKER_IMAGE) -f Dockerfile .
