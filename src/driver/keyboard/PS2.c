@@ -1,13 +1,10 @@
 #include "PS2.h"
+#include "circular_queue.h"
 
 #define PS2_DATA_PORT 0x60
 #define PS2_STATUS_PORT 0x64
 
-#define PS2_QUEUE_SIZE 32
-
-static volatile unsigned int queue_head;
-static volatile unsigned int queue_tail;
-static ps2_key_event_t event_queue[PS2_QUEUE_SIZE];
+static circular_queue_t ps2_queue;
 
 static int shift_pressed = 0;
 static int ctrl_pressed = 0;
@@ -53,30 +50,6 @@ static const char scancode_shift_ascii[128] = {
 #define PS2_MOD_CTRL 0x02
 #define PS2_MOD_ALT 0x04
 #define PS2_MOD_CAPS 0x08
-
-static inline bool queue_full(void)
-{
-    unsigned int next = (queue_head + 1) % PS2_QUEUE_SIZE;
-    return next == queue_tail;
-}
-
-static void queue_push(ps2_key_event_t event)
-{
-    if (queue_full())
-        return;
-    event_queue[queue_head] = event;
-    __asm__ volatile("" ::: "memory");
-    queue_head = (queue_head + 1) % PS2_QUEUE_SIZE;
-}
-
-static bool queue_pop(ps2_key_event_t *event)
-{
-    if (queue_head == queue_tail)
-        return false;
-    *event = event_queue[queue_tail];
-    queue_tail = (queue_tail + 1) % PS2_QUEUE_SIZE;
-    return true;
-}
 
 static char decode_scancode(unsigned char scancode)
 {
@@ -158,13 +131,20 @@ static void ps2_handle_scancode(uint8_t scancode)
         event.ascii = c;
 
     if (event.ascii || event.special)
-        queue_push(event);
+    {
+        if (circular_queue_free_space(&ps2_queue) < 4)
+            return;
+        circular_queue_enqueue(&ps2_queue, event.ascii);
+        circular_queue_enqueue(&ps2_queue, event.mods);
+        circular_queue_enqueue(&ps2_queue, event.special);
+        circular_queue_enqueue(&ps2_queue, event.scancode);
+    }
 }
 
 void ps2_init(void)
 {
-    queue_head = 0;
-    queue_tail = 0;
+    ps2_queue.head = 0;
+    ps2_queue.tail = 0;
     for (int i = 0; i < 256; i++)
         key_state[i] = false;
     shift_pressed = 0;
@@ -178,14 +158,18 @@ void ps2_init(void)
 
 int ps2_can_read(void)
 {
-    return queue_head != queue_tail;
+    return (circular_queue_count(&ps2_queue) >= 4);
 }
 
 ps2_key_event_t ps2_read_event(void)
 {
     ps2_key_event_t event = {0};
-    while (!queue_pop(&event))
+    while (!ps2_can_read())
         __asm__ volatile("hlt");
+    event.ascii = (char)circular_queue_dequeue(&ps2_queue);
+    event.mods = circular_queue_dequeue(&ps2_queue);
+    event.special = circular_queue_dequeue(&ps2_queue);
+    event.scancode = circular_queue_dequeue(&ps2_queue);
     return event;
 }
 

@@ -4,7 +4,10 @@
 #include "pic.h"
 #include "vectors_referencies.h"
 
-ps2_key_event_t keyboard_read_event(void)
+/**
+ * @return the ps2_key_event_t struct representing the keyboard combinaison pressed
+ */
+ps2_key_event_t keyboard_read_event()
 {
     while (true)
     {

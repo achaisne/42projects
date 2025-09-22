@@ -3,33 +3,31 @@
 #include "circular_queue.h"
 
 #define COM1_BASE 0x3F8
-#define UART_RX_QUEUE_SIZE 64
 
-circular_queue_t circular_queue;
+static circular_queue_t uart_queue;
 
 /**
  * Returns non‑zero when the UART/COM is ready to transmit data
  */
-int uart_can_read(void)
+int uart_can_read()
 {
-    return (!circular_queue_is_empty(&circular_queue));
+    return (!circular_queue_is_empty(&uart_queue));
 }
 
 /**
  * Read from the UART/COM port
  */
-char uart_read_char(void)
+unsigned char uart_read_char()
 {
-    while (circular_queue_is_empty(&circular_queue))
+    while (circular_queue_is_empty(&uart_queue))
         __asm__ volatile("hlt");
-    char c = circular_queue_dequeue(&circular_queue);
-    return c;
+    return circular_queue_dequeue(&uart_queue);
 }
 
 /**
  *  Returns non‑zero when the UART is ready to accept the next byte for transmission
  */
-static int is_serial_empty(void)
+static int is_serial_empty()
 {
     return inb(COM1_BASE + 5) & 0x20;
 }
@@ -37,7 +35,7 @@ static int is_serial_empty(void)
 /**
  * Write a char to the UART/COM port
  */
-void uart_write_char(char c)
+void uart_write_char(unsigned char c)
 {
     if (c == '\n')
     {
@@ -70,20 +68,20 @@ void uart_interrupt_handler()
 {
     while (inb(COM1_BASE + 5) & 0x01)
     {
-        char c = inb(COM1_BASE + 0);
+        unsigned char c = inb(COM1_BASE + 0);
         if (c == '\r')
             c = '\n';
-        circular_queue_enqueue(&circular_queue, c);
+        circular_queue_enqueue(&uart_queue, c);
     }
 }
 
 /**
  * init the uart port
  */
-void uart_init(void)
+void uart_init()
 {
-    circular_queue.head = 0;
-    circular_queue.tail = 0;
+    uart_queue.head = 0;
+    uart_queue.tail = 0;
     outb(COM1_BASE + 1, 0x00); // Disable interrupts during setup
     outb(COM1_BASE + 3, 0x80); // Enable DLAB
     outb(COM1_BASE + 0, 0x01); // Divisor low byte (115200 / 1 = 115200 baud)
