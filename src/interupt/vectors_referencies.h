@@ -1,4 +1,9 @@
-# pragma once
+#pragma once
 
 #define IRQ_BASE_MASTER 0x20
-#define IRQ_KEYBOARD    (IRQ_BASE_MASTER + 1)
+#define IRQ_BASE_SLAVE 0x28
+
+#define IRQ_TIMER (IRQ_BASE_MASTER + 0)
+#define IRQ_KEYBOARD (IRQ_BASE_MASTER + 1)
+#define IRQ_SERIAL2 (IRQ_BASE_MASTER + 3)
+#define IRQ_SERIAL1 (IRQ_BASE_MASTER + 4)

@@ -1,5 +1,4 @@
 #include "PS2.h"
-#include "pic.h"
 
 #define PS2_DATA_PORT 0x60
 #define PS2_STATUS_PORT 0x64
@@ -198,5 +197,4 @@ void ps2_interrupt_handler(interrupt_frame_t *frame)
         uint8_t scancode = inb(PS2_DATA_PORT);
         ps2_handle_scancode(scancode);
     }
-    pic_send_eoi(1);
 }

@@ -4,21 +4,11 @@
  */
 #pragma once
 
-void uart_init(void);
-/**
- * Write a char to the UART/COM port
- */
-void uart_write_char(char c);
-/**
- * Write a string to the UART/COM port
- */
-void uart_write_str(const char *s);
-/**
- * Returns non‑zero when the UART/COM is ready to transmit data
- */
-int  uart_can_read(void);
-/**
- * Read from the UART/COM port
- */
-char uart_read_char(void);
+#include "idt.h"
 
+void uart_init(void);
+void uart_write_char(char c);
+void uart_write_str(const char *s);
+int  uart_can_read(void);
+char uart_read_char(void);
+void uart_interrupt_handler();
