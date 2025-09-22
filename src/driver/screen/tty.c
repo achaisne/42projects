@@ -3,14 +3,16 @@
 #include "kernel.h"
 
 static char tty_buffers[NUM_TTYS][VGA_WIDTH * VGA_HEIGHT * 2];
-static int active_tty = 0;
-int tty_current(void)
+static int32_t active_tty = 0;
+
+static uint8_t tty_colors[NUM_TTYS] = {0x07, 0x07, 0x07, 0x07};
+static int32_t tty_cursor_col[NUM_TTYS] = {0};
+static int32_t tty_cursor_row[NUM_TTYS] = {0};
+
+int32_t tty_current(void)
 {
     return active_tty;
 }
-static char tty_colors[NUM_TTYS] = {0x07, 0x07, 0x07, 0x07};
-static int tty_cursor_col[NUM_TTYS] = {0};
-static int tty_cursor_row[NUM_TTYS] = {0};
 
 void tty_scroll(void)
 {
@@ -54,10 +56,10 @@ void tty_init(void)
     }
 }
 
-void tty_putc(char c)
+void tty_putc(uint8_t c)
 {
     char *buf = tty_buffers[active_tty];
-    int *col = &tty_cursor_col[active_tty];
+    int32_t *col = &tty_cursor_col[active_tty];
     int *row = &tty_cursor_row[active_tty];
     char color = tty_colors[active_tty];
 
@@ -127,7 +129,7 @@ void tty_putstr(const char *str)
     screen_update_buffer(tty_buffers[active_tty], tty_cursor_col[active_tty], tty_cursor_row[active_tty]);
 }
 
-void tty_switch(int n)
+void tty_switch(int32_t n)
 {
     if (n < 0 || n >= NUM_TTYS)
         return;
@@ -135,14 +137,12 @@ void tty_switch(int n)
     screen_update_buffer(tty_buffers[active_tty], tty_cursor_col[active_tty], tty_cursor_row[active_tty]);
 }
 
-void tty_set_color(char fg, char bg)
+void tty_set_color(uint8_t fg, uint8_t bg)
 {
-    if (fg < 0)
-        fg = 0;
+    // fg est non signé, donc inutile de tester fg < 0
     if (fg > 0xF)
         fg = 0xF;
-    if (bg < 0)
-        bg = 0;
+    // bg est non signé, donc inutile de tester bg < 0
     if (bg > 0xF)
         bg = 0xF;
     tty_colors[active_tty] = ((bg & 0x0F) << 4) | (fg & 0x0F);

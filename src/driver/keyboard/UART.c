@@ -1,7 +1,6 @@
+
 #include "kernel.h"
 #include "UART.h"
-
-#define COM1_BASE 0x3F8
 
 void uart_init(void)
 {
@@ -14,18 +13,18 @@ void uart_init(void)
     outb(COM1_BASE + 4, 0x0B); // IRQs enabled, RTS/DSR set
 }
 
-int uart_can_read(void)
+bool uart_can_read(void)
 {
-    return inb(COM1_BASE + 5) & 0x01;
+    return (inb(COM1_BASE + 5) & 0x01) != 0;
 }
 
-char uart_read_char(void)
+uint8_t uart_read_char(void)
 {
     while (!uart_can_read())
     {
         // spin (should not)
     }
-    char c = inb(COM1_BASE + 0);
+    uint8_t c = inb(COM1_BASE + 0);
     if (c == '\r')
         c = '\n';
     return c;
@@ -34,12 +33,12 @@ char uart_read_char(void)
 /**
  *  Returns non‑zero when the UART is ready to accept the next byte for transmission
  */
-static int serial_tx_empty(void)
+static bool serial_tx_empty(void)
 {
-    return inb(COM1_BASE + 5) & 0x20;
+    return (inb(COM1_BASE + 5) & 0x20) != 0;
 }
 
-void uart_write_char(char c)
+void uart_write_char(uint8_t c)
 {
     if (c == '\n')
     {

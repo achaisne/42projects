@@ -1,10 +1,13 @@
 {
-  "files.associations": {
-    "*/**.c": "c",
-    "*/**.h": "c",
-    "keyboard.h": "c",
-    "libc.h": "c",
-    "stddef.h": "c"
-  },
-  "ftkfs.gdbPort": "26000"
+    "files.associations": {
+        "*/**.c": "c",
+        "*/**.h": "c",
+        "keyboard.h": "c",
+        "libc.h": "c",
+        "stddef.h": "c",
+        "kernel.h": "c",
+        "x86.h": "c",
+        "printk.h": "c"
+    },
+    "ftkfs.gdbPort": "26000"
 }

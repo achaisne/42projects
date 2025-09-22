@@ -1,12 +1,14 @@
 
-#include "tty.h"    // pour NUM_TTYS, tty_current, tty_clear
-#include "printk.h" // pour printk
-#include "shell.h"
 #include "kernel.h"
+#include "tty.h"
+#include "printk.h"
+#include "shell.h"
 #include "libc.h"
-#include "x86.h"
 #include "UART.h"
 #include "keyboard.h"
+
+#define SHELL_BUF_SIZE 75
+static char shell_buffers[NUM_TTYS][SHELL_BUF_SIZE];
 
 void shell_help(void)
 {
@@ -25,9 +27,7 @@ static void shell_halt(void)
 {
     outw(0x604, 0x2000);
     while (1)
-    {
-        asm volatile("hlt");
-    }
+        __asm__ volatile("hlt");
 }
 
 static void shell_clear(void)
@@ -37,7 +37,7 @@ static void shell_clear(void)
 
 static void shell_reboot(void)
 {
-    unsigned char good = 0x02;
+    uint8_t good = 0x02;
     while (good & 0x02)
         good = inb(0x64);
     outb(0x64, 0xFE);
@@ -46,93 +46,95 @@ static void shell_reboot(void)
 static void shell_print_cpuid()
 {
     if (!has_cpuid())
-        printk("CPUID not supported on this CPU\n");
-    else
     {
-        generals_regs_t r0, r1;
-        cpuid(0, 0, &r0);
-        cpuid(1, 0, &r1);
-
-        char vendor[13];
-        ((unsigned int *)vendor)[0] = r0.ebx; // 'Genu'
-        ((unsigned int *)vendor)[1] = r0.edx; // 'ineI'
-        ((unsigned int *)vendor)[2] = r0.ecx; // 'ntel' or other
-        vendor[12] = '\0';
-
-        unsigned int eax = r1.eax;
-        unsigned int ecx = r1.ecx;
-        unsigned int edx = r1.edx;
-
-        unsigned int stepping = (eax >> 0) & 0xF;
-        unsigned int model = (eax >> 4) & 0xF;
-        unsigned int family = (eax >> 8) & 0xF;
-        unsigned int ext_model = (eax >> 16) & 0xF;
-        unsigned int ext_family = (eax >> 20) & 0xFF;
-        unsigned int disp_family = family;
-        unsigned int disp_model = model;
-        if (family == 0xF)
-            disp_family += ext_family;
-        if (family == 0x6 || family == 0xF)
-            disp_model += (ext_model << 4);
-
-        int has_sse3 = (ecx & (1u << 0)) != 0;
-        int has_sse = (edx & (1u << 25)) != 0;
-        int has_sse2 = (edx & (1u << 26)) != 0;
-        int has_pae = (edx & (1u << 6)) != 0;
-        int has_apic = (edx & (1u << 9)) != 0;
-
-        printk("Vendor: %s\n", vendor);
-        printk("Family: %d  Model: %d  Stepping: %d\n", disp_family, disp_model, stepping);
-        printk("Features:");
-        if (has_sse3)
-            printk(" SSE3");
-        if (has_sse)
-            printk(" SSE");
-        if (has_sse2)
-            printk(" SSE2");
-        if (has_pae)
-            printk(" PAE");
-        if (has_apic)
-            printk(" APIC");
-        printk("\n");
+        printk("CPUID not supported on this CPU\n");
+        return;
     }
+    generals_regs_t r0;
+    generals_regs_t r1;
+    char vendor[13];
+
+    cpuid(0, 0, &r0);
+    cpuid(1, 0, &r1);
+
+    ((uint32_t *)vendor)[0] = r0.ebx; // 'Genu'
+    ((uint32_t *)vendor)[1] = r0.edx; // 'ineI'
+    ((uint32_t *)vendor)[2] = r0.ecx; // 'ntel' or other
+    vendor[12] = '\0';
+
+    uint32_t eax = r1.eax;
+    uint32_t ecx = r1.ecx;
+    uint32_t edx = r1.edx;
+
+    uint32_t stepping = (eax >> 0) & 0xF;
+    uint32_t model = (eax >> 4) & 0xF;
+    uint32_t family = (eax >> 8) & 0xF;
+    uint32_t ext_model = (eax >> 16) & 0xF;
+    uint32_t ext_family = (eax >> 20) & 0xFF;
+    uint32_t disp_family = family;
+    uint32_t disp_model = model;
+    if (family == 0xF)
+        disp_family += ext_family;
+    if (family == 0x6 || family == 0xF)
+        disp_model += (ext_model << 4);
+
+    bool has_sse3 = (ecx & (1u << 0)) != 0;
+    bool has_sse = (edx & (1u << 25)) != 0;
+    bool has_sse2 = (edx & (1u << 26)) != 0;
+    bool has_pae = (edx & (1u << 6)) != 0;
+    bool has_apic = (edx & (1u << 9)) != 0;
+
+    printk("Vendor: %s\n", vendor);
+    printk("Family: %d  Model: %d  Stepping: %d\n", disp_family, disp_model, stepping);
+    printk("Features:");
+    if (has_sse3)
+        printk(" SSE3");
+    if (has_sse)
+        printk(" SSE");
+    if (has_sse2)
+        printk(" SSE2");
+    if (has_pae)
+        printk(" PAE");
+    if (has_apic)
+        printk(" APIC");
+    printk("\n");
 }
 
 static void shell_print_kernel_stack()
 {
     uint32_t esp;
-    asm volatile("movl %%esp, %0" : "=r"(esp));
-    unsigned char *ptr = (unsigned char *)esp;
-    int lines = 8;
-    int bytes_per_line = 16;
+
+    __asm__ volatile("movl %%esp, %0" : "=r"(esp));
+    uint8_t *ptr = (uint8_t *)esp;
+    int32_t lines = 8;
+    int32_t bytes_per_line = 16;
     printk("Stack hexdump from ESP=%#x:\n", ptr);
-    for (int l = 0; l < lines; l++)
+    for (int32_t l = 0; l < lines; l++)
     {
-        unsigned char ascii[17];
+        uint8_t ascii[17];
         ascii[16] = '\0';
         printk("%08x: ", (uint32_t)(ptr + l * bytes_per_line));
-        for (int i = 0; i < bytes_per_line; i++)
+        for (int32_t i = 0; i < bytes_per_line; i++)
         {
-            unsigned char val = ptr[l * bytes_per_line + i];
+            uint8_t val = ptr[l * bytes_per_line + i];
             printk("%02x ", val);
             ascii[i] = (val >= 32 && val <= 126) ? val : '.';
         }
         printk(" |%s|\n", ascii);
     }
 }
-// TODO: revoir la fonction printk pour afficher des pointeurs avec padding
 
 static void shell_print_registers()
 {
     uint32_t eax, ebx, ecx, edx, esi, edi, ebp, esp;
-    asm volatile("movl %%eax, %0" : "=r"(eax));
-    asm volatile("movl %%ebx, %0" : "=r"(ebx));
-    asm volatile("movl %%ecx, %0" : "=r"(ecx));
-    asm volatile("movl %%edx, %0" : "=r"(edx));
-    asm volatile("movl %%esi, %0" : "=r"(esi));
-    asm volatile("movl %%edi, %0" : "=r"(edi));
-    asm volatile("movl %%ebp, %0" : "=r"(ebp));
-    asm volatile("movl %%esp, %0" : "=r"(esp));
+    __asm__ volatile("movl %%eax, %0" : "=r"(eax));
+    __asm__ volatile("movl %%ebx, %0" : "=r"(ebx));
+    __asm__ volatile("movl %%ecx, %0" : "=r"(ecx));
+    __asm__ volatile("movl %%edx, %0" : "=r"(edx));
+    __asm__ volatile("movl %%esi, %0" : "=r"(esi));
+    __asm__ volatile("movl %%edi, %0" : "=r"(edi));
+    __asm__ volatile("movl %%ebp, %0" : "=r"(ebp));
+    __asm__ volatile("movl %%esp, %0" : "=r"(esp));
     printk("EAX=%x EBX=%x ECX=%x EDX=%x\n", eax, ebx, ecx, edx);
     printk("ESI=%x EDI=%x EBP=%x ESP=%x\n", esi, edi, ebp, esp);
 }
@@ -156,9 +158,12 @@ static void interpret(char *buf)
     else if (buf[0])
         printk("Unknown command\n");
 }
-#define SHELL_BUF_SIZE 75
-static char shell_buffers[NUM_TTYS][SHELL_BUF_SIZE];
 
+/**
+ * Get a line of input from the user, handling backspaces and special keys.
+ * The line is stored in the buffer corresponding to the current TTY.
+ * The function returns when the user presses Enter.
+ */
 static void get_line() // char *buf, unsigned int buflen)
 {
     char *buf = shell_buffers[tty_current()];

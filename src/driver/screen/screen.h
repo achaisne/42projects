@@ -7,4 +7,7 @@
 
 #include "kernel.h"
 
-void screen_update_buffer(const char *buf, int col, int row);
+/**
+ * Update the screen buffer with the contents of the provided buffer.
+ */
+void screen_update_buffer(const char *buf, int32_t col, int32_t row);

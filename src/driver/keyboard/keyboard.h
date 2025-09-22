@@ -1,4 +1,5 @@
 #pragma once
+
 #include "PS2.h"
 
 ps2_key_event_t keyboard_read_event(void);

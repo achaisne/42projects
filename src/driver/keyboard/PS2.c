@@ -1,10 +1,9 @@
 #include "PS2.h"
 #include "tty.h"
 #include "printk.h"
-#include "kernel.h"
 
 // Scancode to ASCII table (US QWERTY, partial)
-static const char scancode_ascii[128] = {
+static const uint8_t scancode_ascii[128] = {
     0, 27, '1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '=', '\b', /* 0x0 - 0xE */
     '\t', 'q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p', '[', ']', '\n',  /* 0xF - 0x1C */
     0, 'a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', ';', '\'', '`',          /* 0x1D - 0x29 */
@@ -15,7 +14,7 @@ static const char scancode_ascii[128] = {
 };
 
 // Table for characters with Shift (US QWERTY)
-static const char scancode_shift_ascii[128] = {
+static const uint8_t scancode_shift_ascii[128] = {
     0, 27, '!', '@', '#', '$', '%', '^', '&', '*', '(', ')', '_', '+', '\b',
     '\t', 'Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P', '{', '}', '\n',
     0, 'A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L', ':', '"', '~',
@@ -24,17 +23,17 @@ static const char scancode_shift_ascii[128] = {
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 
-static int shift_pressed = 0;
-static int ctrl_pressed = 0;
-static int alt_pressed = 0;
-static int caps_lock = 0;
+static bool shift_pressed = false;
+static bool ctrl_pressed = false;
+static bool alt_pressed = false;
+static bool caps_lock = false;
 
 // Debounce clavier : 1 = pressée, 0 = relâchée
 static bool key_state[256] = {0};
 
-static char decode_scancode(unsigned char scancode)
+static uint8_t decode_scancode(uint8_t scancode)
 {
-    char c = 0;
+    uint8_t c = 0;
     if ((scancode >= 0x10 && scancode <= 0x19) || // QWERTYUIOP
         (scancode >= 0x1E && scancode <= 0x26) || // ASDFGHJKL
         (scancode >= 0x2C && scancode <= 0x32))   // ZXCVBNM
@@ -53,39 +52,19 @@ static char decode_scancode(unsigned char scancode)
     return c;
 }
 
-#define PS2_SPECIAL_NONE 0
-#define PS2_SPECIAL_F1 1
-#define PS2_SPECIAL_F2 2
-#define PS2_SPECIAL_F3 3
-#define PS2_SPECIAL_F4 4
-#define PS2_SPECIAL_F5 5
-#define PS2_SPECIAL_F6 6
-#define PS2_SPECIAL_F7 7
-#define PS2_SPECIAL_F8 8
-#define PS2_SPECIAL_F9 9
-#define PS2_SPECIAL_F10 10
-#define PS2_SPECIAL_F11 11
-#define PS2_SPECIAL_F12 12
-
-// Modificateurs
-#define PS2_MOD_SHIFT 0x01
-#define PS2_MOD_CTRL 0x02
-#define PS2_MOD_ALT 0x04
-#define PS2_MOD_CAPS 0x08
-
 ps2_key_event_t ps2_read_event()
 {
     ps2_key_event_t event = {0, 0, 0, 0};
     while (inb(0x64) & 0x01)
     {
-        unsigned char scancode = inb(0x60);
+        uint8_t scancode = inb(0x60);
         event.scancode = scancode;
 
         if (scancode == 0 || scancode == 0xFA || scancode == 0xFE)
             continue;
 
-        bool is_release = scancode & 0x80;
-        unsigned char key = scancode & 0x7F;
+        bool is_release = (scancode & 0x80) != 0;
+        uint8_t key = scancode & 0x7F;
 
         if (scancode == 0x2A || scancode == 0x36)
             shift_pressed = 1;
@@ -124,18 +103,18 @@ ps2_key_event_t ps2_read_event()
                 return event;
             }
 
-            char c = decode_scancode(key);
+            uint8_t c = decode_scancode(key);
             if (c)
             {
                 event.ascii = c;
                 return event;
             }
-                }
+        }
     }
     return event; // ascii=0, special=0 si rien
 }
 
-int ps2_can_read()
+bool ps2_can_read()
 {
-    return (inb(0x64) & 0x01);
+    return (inb(0x64) & 0x01) != 0;
 }

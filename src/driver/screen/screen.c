@@ -1,7 +1,7 @@
 #include "screen.h"
 #include "kernel.h"
 
-void move_screen_cursor(int col, int row)
+static void move_screen_cursor(int32_t col, int32_t row)
 {
     if (col < 0)
         col = 0;
@@ -11,19 +11,22 @@ void move_screen_cursor(int col, int row)
         row = 0;
     if (row >= VGA_HEIGHT)
         row = VGA_HEIGHT - 1;
-    unsigned short pos = row * VGA_WIDTH + col;
+    uint16_t pos = row * VGA_WIDTH + col;
     outb(0x3D4, 0x0F);
-    outb(0x3D5, (unsigned char)(pos & 0xFF));
+    outb(0x3D5, (uint8_t)(pos & 0xFF));
     outb(0x3D4, 0x0E);
-    outb(0x3D5, (unsigned char)((pos >> 8) & 0xFF));
+    outb(0x3D5, (uint8_t)((pos >> 8) & 0xFF));
 }
 
-void screen_update_buffer(const char *buf, int col, int row)
+/**
+ *  Update the screen buffer with the contents of the provided buffer.
+ */
+void screen_update_buffer(const char *buf, int32_t col, int32_t row)
 {
-    for (int i = 0; i < VGA_WIDTH * VGA_HEIGHT * 2; i++)
-        ((volatile char *)VGA_ADDRESS)[i] = buf[i];
-    int idx = (row * VGA_WIDTH + col) * 2;
-    volatile char *video = (volatile char *)VGA_ADDRESS;
+    for (int32_t i = 0; i < VGA_WIDTH * VGA_HEIGHT * 2; i++)
+        ((volatile uint8_t *)VGA_ADDRESS)[i] = buf[i];
+    int32_t idx = (row * VGA_WIDTH + col) * 2;
+    volatile uint8_t *video = (volatile uint8_t *)VGA_ADDRESS;
     video[idx + 1] ^= 0x70;
     video[idx] = ' ';
     move_screen_cursor(col, row);
