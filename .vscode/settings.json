@@ -4,7 +4,6 @@
         "*/**.h": "c",
         "keyboard.h": "c",
         "libc.h": "c",
-        "stddef.h": "c",
         "kernel.h": "c",
         "x86.h": "c",
         "printk.h": "c"

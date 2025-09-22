@@ -1,10 +1,9 @@
 
-#include <stdbool.h>
+#include "x86.h"
 #include "kernel.h"
 #include "PS2.h"
 #include "printk.h"
 #include "UART.h"
-#include "x86.h"
 
 /**
  * Read a byte (uint8_t) from the given I/O port
