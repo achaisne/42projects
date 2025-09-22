@@ -43,7 +43,7 @@ $(OBJ_DIR)/%.o: $(SRC_DIR)/%.s
 	@mkdir -p $(dir $@)
 	$(AS) $(ASFLAGS) $< -o $@
 
-src/architecture/vectors.s: src/architecture/vectors.py
+src/interupt/vectors.s: src/interupt/vectors.py
 	@mkdir -p $(dir $@)
 	python3 $< > $@
 

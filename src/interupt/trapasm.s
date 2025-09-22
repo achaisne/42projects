@@ -7,7 +7,7 @@ extern interrupt_common_handler
 
 alltraps:
     ; save ptr vector generated data
-    mov ebx esp
+    mov ebx, esp
     ; save context
     pusha
     push ds

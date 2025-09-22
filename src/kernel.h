@@ -8,5 +8,5 @@
 
 #define ALIGN_UP(x, align) (((x) + ((align) - 1)) & ~((align) - 1))
 
-#include "architecture/x86.h"
-#include "architecture/interrupts.h"
+#include "x86.h"
+#include "interrupts.h"
