@@ -20,7 +20,7 @@
  * @param offset1 the vector offset for master (should be 8 aligned : %8 == 0)
  * @param offset2 the vector offset for slave (should be 8 aligned : %8 == 0)
  */
-void pic_init(uint8_t offset1, uint8_t offset2)
+void init_pic(uint8_t offset1, uint8_t offset2)
 {
     outb(PIC_MASTER_COMMAND, PIC_INIT | PIC_WRITE_4BYTE);
     outb(PIC_SLAVE_COMMAND, PIC_INIT | PIC_WRITE_4BYTE);
@@ -60,7 +60,7 @@ static inline uint16_t get_pic_data_port(uint8_t irq)
  * enable on irq vector
  * @param irq the vector to enable
  */
-void enable_irq(uint8_t irq)
+void pic_desable_irq(uint8_t irq)
 {
     uint16_t port = get_pic_data_port(irq);
     uint8_t value = inb(port);
@@ -74,7 +74,7 @@ void enable_irq(uint8_t irq)
  * disable on irq vector
  * @param irq the vector to disable
  */
-void desable_irq(uint8_t irq)
+void pic_enable_irq(uint8_t irq)
 {
     uint16_t port = get_pic_data_port(irq);
     uint8_t value = inb(port);

@@ -7,11 +7,9 @@
 
 void kernel_main(void)
 {
-    init_idt();
-    uart_init();
+    init_interupt();
     keyboard_init();
     tty_init();
     tty_switch(0);
-    __asm__ volatile("sti" ::: "memory");
     shell_run();
 }

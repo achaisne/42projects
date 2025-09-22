@@ -2,12 +2,14 @@
 #include "PS2.h"
 #include "UART.h"
 #include "pic.h"
+#include "vectors_referencies.h"
 
 void keyboard_init(void)
 {
     ps2_init();
-    set_idt_handler(0x20 + 1, ps2_interrupt_handler);
-    desable_irq(1);
+    uart_init();
+    set_idt_handler(IRQ_KEYBOARD, ps2_interrupt_handler);
+    pic_enable_irq(1);
 }
 
 ps2_key_event_t keyboard_read_event(void)
