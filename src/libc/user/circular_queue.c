@@ -22,5 +22,7 @@ void circular_queue_enqueue(circular_queue_t *queue, char c)
 
 char circular_queue_dequeue(circular_queue_t *queue)
 {
-	return (queue->queue[queue->tail++]);
+	char value = queue->queue[queue->tail];
+	queue->tail = circular_queue_get_next_index(queue->tail);
+	return value;
 }

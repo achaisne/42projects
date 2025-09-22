@@ -20,7 +20,7 @@ int uart_can_read(void)
  */
 char uart_read_char(void)
 {
-    while (!circular_queue_is_empty(&circular_queue))
+    while (circular_queue_is_empty(&circular_queue))
         __asm__ volatile("hlt");
     char c = circular_queue_dequeue(&circular_queue);
     return c;
