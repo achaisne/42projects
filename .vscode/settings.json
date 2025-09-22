@@ -4,7 +4,8 @@
     "*/**.h": "c",
     "keyboard.h": "c",
     "libc.h": "c",
-    "stddef.h": "c"
+    "stddef.h": "c",
+    "pic.h": "c"
   },
   "ftkfs.gdbPort": "26000"
 }

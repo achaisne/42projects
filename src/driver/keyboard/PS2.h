@@ -14,9 +14,7 @@ typedef struct
     unsigned char scancode; // Scancode brut
 } ps2_key_event_t;
 
-// Nouvelle API : lire un événement clavier complet
-ps2_key_event_t ps2_read_event();
-
-// Ancienne API (dépréciée)
-char ps2_read_char();
-int ps2_can_read();
+void ps2_init(void);
+ps2_key_event_t ps2_read_event(void);
+int ps2_can_read(void);
+void ps2_interrupt_handler(interrupt_frame_t *frame);

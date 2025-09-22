@@ -1,5 +1,6 @@
 #include "interrupts.h"
 #include "libc.h"
+#include "pic.h"
 #include "printk.h"
 
 #define IDT_VECTOR_COUNT 256
@@ -107,4 +108,5 @@ void init_idt()
     idt_descriptor.limit = sizeof(idt) - 1;
     idt_descriptor.base = (uint32_t)&idt;
     lidt(&idt_descriptor);
+    pic_init(0x20, 0x28);
 }
