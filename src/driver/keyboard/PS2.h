@@ -32,9 +32,7 @@ typedef struct
     uint8_t scancode; // Scancode brut
 } ps2_key_event_t;
 
-// Nouvelle API : lire un événement clavier complet
+void ps2_init();
 ps2_key_event_t ps2_read_event();
-
-// Ancienne API (dépréciée)
-bool ps2_can_read();
-// uint8_t ps2_read_char(); // TODO: non utilisé donc à supprimer ?
+int ps2_can_read();
+void ps2_interrupt_handler(interrupt_frame_t *frame);

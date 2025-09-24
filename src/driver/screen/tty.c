@@ -9,12 +9,12 @@ static uint8_t tty_colors[NUM_TTYS] = {0x07, 0x07, 0x07, 0x07};
 static int32_t tty_cursor_col[NUM_TTYS] = {0};
 static int32_t tty_cursor_row[NUM_TTYS] = {0};
 
-int32_t tty_current(void)
+int32_t tty_current()
 {
     return active_tty;
 }
 
-void tty_scroll(void)
+void tty_scroll()
 {
     char *buf = tty_buffers[active_tty];
     for (int r = 1; r < VGA_HEIGHT; r++)
@@ -35,7 +35,7 @@ void tty_scroll(void)
     }
 }
 
-void tty_init(void)
+void tty_init()
 {
     for (int i = 0; i < NUM_TTYS; i++)
     {
@@ -89,7 +89,7 @@ void tty_putc(uint8_t c)
     screen_update_buffer(buf, *col, *row);
 }
 
-void tty_backspace(void)
+void tty_backspace()
 {
     char *buf = tty_buffers[active_tty];
     int *col = &tty_cursor_col[active_tty];
@@ -148,7 +148,7 @@ void tty_set_color(uint8_t fg, uint8_t bg)
     tty_colors[active_tty] = ((bg & 0x0F) << 4) | (fg & 0x0F);
 }
 
-void tty_clear(void)
+void tty_clear()
 {
     char *buf = tty_buffers[active_tty];
     uint16_t pattern = ((unsigned char)VGA_LIGHT_GRAY << 8) | ' ';

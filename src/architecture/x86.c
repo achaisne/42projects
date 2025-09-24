@@ -65,7 +65,7 @@ void outl(uint16_t port, uint32_t val)
 /**
  * Get the current value of the EFLAGS register
  */
-static inline eflags_t get_eflags(void)
+static inline eflags_t get_eflags()
 {
     eflags_t f;
     __asm__ volatile("pushfl\n\t"      // 1. push EFLAGS onto the stack
@@ -87,7 +87,7 @@ static inline void write_eflags(uint32_t f)
 /**
  * Return 1 if CPUID instruction is supported
  */
-bool has_cpuid(void)
+bool has_cpuid()
 {
     eflags_t mask = {0};                     // empty eflag
     mask.ID = 1;                             // set id to 1

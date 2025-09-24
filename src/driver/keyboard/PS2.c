@@ -1,20 +1,29 @@
 #include "PS2.h"
-#include "tty.h"
-#include "printk.h"
+#include "circular_queue.h"
+
+#define PS2_DATA_PORT 0x60
+#define PS2_STATUS_PORT 0x64
+
+static circular_queue_t ps2_queue;
+
+static int shift_pressed = 0;
+static int ctrl_pressed = 0;
+static int alt_pressed = 0;
+static int caps_lock = 0;
+
+static bool key_state[256] = {0};
 
 // Scancode to ASCII table (US QWERTY, partial)
-static const uint8_t scancode_ascii[128] = {
-    0, 27, '1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '=', '\b', /* 0x0 - 0xE */
-    '\t', 'q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p', '[', ']', '\n',  /* 0xF - 0x1C */
-    0, 'a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', ';', '\'', '`',          /* 0x1D - 0x29 */
-    0, '\\', 'z', 'x', 'c', 'v', 'b', 'n', 'm', ',', '.', '/', 0,            /* 0x2A - 0x35 */
-    0, 0, ' ', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,                        /* 0x36 - 0x47 */
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,                          /* 0x48 - 0x57 */
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0                           /* 0x58 - 0x7F */
-};
+static const char scancode_ascii[128] = {
+    0, 27, '1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '=', '\b',
+    '\t', 'q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p', '[', ']', '\n',
+    0, 'a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', ';', '\'', '`',
+    0, '\\', 'z', 'x', 'c', 'v', 'b', 'n', 'm', ',', '.', '/', 0,
+    0, 0, ' ', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 
-// Table for characters with Shift (US QWERTY)
-static const uint8_t scancode_shift_ascii[128] = {
+static const char scancode_shift_ascii[128] = {
     0, 27, '!', '@', '#', '$', '%', '^', '&', '*', '(', ')', '_', '+', '\b',
     '\t', 'Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P', '{', '}', '\n',
     0, 'A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L', ':', '"', '~',
@@ -23,20 +32,31 @@ static const uint8_t scancode_shift_ascii[128] = {
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 
-static bool shift_pressed = false;
-static bool ctrl_pressed = false;
-static bool alt_pressed = false;
-static bool caps_lock = false;
+#define PS2_SPECIAL_NONE 0
+#define PS2_SPECIAL_F1 1
+#define PS2_SPECIAL_F2 2
+#define PS2_SPECIAL_F3 3
+#define PS2_SPECIAL_F4 4
+#define PS2_SPECIAL_F5 5
+#define PS2_SPECIAL_F6 6
+#define PS2_SPECIAL_F7 7
+#define PS2_SPECIAL_F8 8
+#define PS2_SPECIAL_F9 9
+#define PS2_SPECIAL_F10 10
+#define PS2_SPECIAL_F11 11
+#define PS2_SPECIAL_F12 12
 
-// Debounce clavier : 1 = pressée, 0 = relâchée
-static bool key_state[256] = {0};
+#define PS2_MOD_SHIFT 0x01
+#define PS2_MOD_CTRL 0x02
+#define PS2_MOD_ALT 0x04
+#define PS2_MOD_CAPS 0x08
 
-static uint8_t decode_scancode(uint8_t scancode)
+static char decode_scancode(unsigned char scancode)
 {
-    uint8_t c = 0;
-    if ((scancode >= 0x10 && scancode <= 0x19) || // QWERTYUIOP
-        (scancode >= 0x1E && scancode <= 0x26) || // ASDFGHJKL
-        (scancode >= 0x2C && scancode <= 0x32))   // ZXCVBNM
+    char c = 0;
+    if ((scancode >= 0x10 && scancode <= 0x19) ||
+        (scancode >= 0x1E && scancode <= 0x26) ||
+        (scancode >= 0x2C && scancode <= 0x32))
     {
         int upper = (shift_pressed ^ caps_lock);
         c = scancode_ascii[scancode];
@@ -46,75 +66,119 @@ static uint8_t decode_scancode(uint8_t scancode)
             c = c - 'A' + 'a';
     }
     else if (shift_pressed && scancode_shift_ascii[scancode])
+    {
         c = scancode_shift_ascii[scancode];
+    }
     else
+    {
         c = scancode_ascii[scancode];
+    }
     return c;
+}
+
+static void ps2_handle_scancode(uint8_t scancode)
+{
+    if (scancode == 0 || scancode == 0xFA || scancode == 0xFE ||
+        scancode == 0xE0 || scancode == 0xE1)
+        return;
+
+    bool is_release = scancode & 0x80;
+    unsigned char key = scancode & 0x7F;
+
+    if (scancode == 0x2A || scancode == 0x36)
+        shift_pressed = 1;
+    else if (scancode == (0x2A | 0x80) || scancode == (0x36 | 0x80))
+        shift_pressed = 0;
+    else if (scancode == 0x1D)
+        ctrl_pressed = 1;
+    else if (scancode == (0x1D | 0x80))
+        ctrl_pressed = 0;
+    else if (scancode == 0x38)
+        alt_pressed = 1;
+    else if (scancode == (0x38 | 0x80))
+        alt_pressed = 0;
+    else if (scancode == 0x3A)
+        caps_lock = !caps_lock;
+
+    if (is_release)
+    {
+        key_state[key] = 0;
+        return;
+    }
+
+    if (key_state[key])
+        return;
+
+    key_state[key] = 1;
+
+    ps2_key_event_t event = {0};
+    event.scancode = scancode;
+
+    if (shift_pressed)
+        event.mods |= PS2_MOD_SHIFT;
+    if (ctrl_pressed)
+        event.mods |= PS2_MOD_CTRL;
+    if (alt_pressed)
+        event.mods |= PS2_MOD_ALT;
+    if (caps_lock)
+        event.mods |= PS2_MOD_CAPS;
+
+    if (key >= 0x3B && key <= 0x44)
+        event.special = (key - 0x3A);
+
+    char c = decode_scancode(key);
+    if (c)
+        event.ascii = c;
+
+    if (event.ascii || event.special)
+    {
+        if (circular_queue_free_space(&ps2_queue) < 4)
+            return;
+        circular_queue_enqueue(&ps2_queue, event.ascii);
+        circular_queue_enqueue(&ps2_queue, event.mods);
+        circular_queue_enqueue(&ps2_queue, event.special);
+        circular_queue_enqueue(&ps2_queue, event.scancode);
+    }
+}
+
+void ps2_init()
+{
+    ps2_queue.head = 0;
+    ps2_queue.tail = 0;
+    for (int i = 0; i < 256; i++)
+        key_state[i] = false;
+    shift_pressed = 0;
+    ctrl_pressed = 0;
+    alt_pressed = 0;
+    caps_lock = 0;
+
+    while (inb(PS2_STATUS_PORT) & 0x01)
+        (void)inb(PS2_DATA_PORT);
+}
+
+int ps2_can_read()
+{
+    return (circular_queue_count(&ps2_queue) >= 4);
 }
 
 ps2_key_event_t ps2_read_event()
 {
-    ps2_key_event_t event = {0, 0, 0, 0};
-    while (inb(0x64) & 0x01)
-    {
-        uint8_t scancode = inb(0x60);
-        event.scancode = scancode;
-
-        if (scancode == 0 || scancode == 0xFA || scancode == 0xFE)
-            continue;
-
-        bool is_release = (scancode & 0x80) != 0;
-        uint8_t key = scancode & 0x7F;
-
-        if (scancode == 0x2A || scancode == 0x36)
-            shift_pressed = 1;
-        else if (scancode == (0x2A | 0x80) || scancode == (0x36 | 0x80))
-            shift_pressed = 0;
-        else if (scancode == 0x1D)
-            ctrl_pressed = 1;
-        else if (scancode == (0x1D | 0x80))
-            ctrl_pressed = 0;
-        else if (scancode == 0x38)
-            alt_pressed = 1;
-        else if (scancode == (0x38 | 0x80))
-            alt_pressed = 0;
-        else if (scancode == 0x3A)
-            caps_lock = !caps_lock;
-
-        if (is_release)
-        {
-            key_state[key] = 0;
-        }
-        else if (!key_state[key] && scancode < 0x80)
-        {
-            key_state[key] = 1;
-            if (shift_pressed)
-                event.mods |= PS2_MOD_SHIFT;
-            if (ctrl_pressed)
-                event.mods |= PS2_MOD_CTRL;
-            if (alt_pressed)
-                event.mods |= PS2_MOD_ALT;
-            if (caps_lock)
-                event.mods |= PS2_MOD_CAPS;
-
-            if (scancode >= 0x3B && scancode <= 0x44)
-            {
-                event.special = (scancode - 0x3A); // F1=1, F12=12
-                return event;
-            }
-
-            uint8_t c = decode_scancode(key);
-            if (c)
-            {
-                event.ascii = c;
-                return event;
-            }
-        }
-    }
-    return event; // ascii=0, special=0 si rien
+    ps2_key_event_t event = {0};
+    while (!ps2_can_read())
+        __asm__ volatile("hlt");
+    event.ascii = (char)circular_queue_dequeue(&ps2_queue);
+    event.mods = circular_queue_dequeue(&ps2_queue);
+    event.special = circular_queue_dequeue(&ps2_queue);
+    event.scancode = circular_queue_dequeue(&ps2_queue);
+    return event;
 }
 
-bool ps2_can_read()
+void ps2_interrupt_handler(interrupt_frame_t *frame)
 {
-    return (inb(0x64) & 0x01) != 0;
+    (void)frame;
+    while (inb(PS2_STATUS_PORT) & 0x01)
+    {
+        uint8_t scancode = inb(PS2_DATA_PORT);
+        ps2_handle_scancode(scancode);
+    }
 }

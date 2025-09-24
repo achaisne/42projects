@@ -23,18 +23,18 @@
 #include "kernel.h"
 
 /** Initialize TTYs (virtual screens) */
-void tty_init(void);
+void tty_init();
 /** Print a character to the current TTY */
 void tty_putc(uint8_t c);
 /** Handle backspace */
-void tty_backspace(void);
+void tty_backspace();
 /** Print a string to the current TTY */
 void tty_putstr(const char *str);
 /** Switch to TTY (0 to NUM_TTYS-1) */
 void tty_switch(int32_t n);
 /** Get the index of the current TTY */
-int32_t tty_current(void);
+int32_t tty_current();
 /** Set text and background color */
 void tty_set_color(uint8_t fg, uint8_t bg);
 /** Clear the current TTY */
-void tty_clear(void);
+void tty_clear();

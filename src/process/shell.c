@@ -10,7 +10,7 @@
 #define SHELL_BUF_SIZE 75
 static char shell_buffers[NUM_TTYS][SHELL_BUF_SIZE];
 
-void shell_help(void)
+void shell_help()
 {
     printk(
         "Available debug commands:\n"
@@ -23,19 +23,19 @@ void shell_help(void)
         "  print-registers      - Print the current CPU registers (for debugging purposes)\n");
 }
 
-static void shell_halt(void)
+static void shell_halt()
 {
     outw(0x604, 0x2000);
     while (1)
         __asm__ volatile("hlt");
 }
 
-static void shell_clear(void)
+static void shell_clear()
 {
     tty_clear();
 }
 
-static void shell_reboot(void)
+static void shell_reboot()
 {
     uint8_t good = 0x02;
     while (good & 0x02)
@@ -214,7 +214,7 @@ static void get_line() // char *buf, unsigned int buflen)
     }
 }
 
-void shell_run(void)
+void shell_run()
 {
     while (1)
     {

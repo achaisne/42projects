@@ -2,4 +2,5 @@
 
 #include "PS2.h"
 
-ps2_key_event_t keyboard_read_event(void);
+void keyboard_init();
+ps2_key_event_t keyboard_read_event();

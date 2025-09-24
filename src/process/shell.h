@@ -1,5 +1,5 @@
 
 #pragma once
 
-void shell_run(void);
-void shell_help(void);
+void shell_run();
+void shell_help();

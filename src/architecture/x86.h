@@ -78,7 +78,7 @@ void outl(uint16_t port, uint32_t val);
 /**
  * Return 1 if CPUID instruction is supported
  */
-bool has_cpuid(void);
+bool has_cpuid();
 
 /**
  * Execute CPUID with given leaf/subleaf

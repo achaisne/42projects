@@ -43,6 +43,10 @@ $(OBJ_DIR)/%.o: $(SRC_DIR)/%.s
 	@mkdir -p $(dir $@)
 	$(AS) $(ASFLAGS) $< -o $@
 
+src/interupt/vectors.s: src/interupt/vectors.py
+	@mkdir -p $(dir $@)
+	python3 $< > $@
+
 $(KERNEL): $(OBJS) linker.ld
 	@mkdir -p $(dir $@)
 	$(LD) $(LDFLAGS) -o $@ $(OBJS)
