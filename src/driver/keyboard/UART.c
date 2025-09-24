@@ -24,7 +24,8 @@ unsigned char uart_read_char()
 }
 
 /**
- *  Returns non‑zero when the UART is ready to accept the next byte for transmission
+ *  Returns non‑zero when the UART is ready to accept the next byte for
+ * transmission
  */
 static int is_serial_empty()
 {

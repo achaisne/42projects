@@ -12,15 +12,16 @@ static char shell_buffers[NUM_TTYS][SHELL_BUF_SIZE];
 
 void shell_help()
 {
-    printk(
-        "Available debug commands:\n"
-        "  help                 - Show this help\n"
-        "  reboot               - Reboot the machine\n"
-        "  halt                 - Power halt the machine\n"
-        "  clear                - Clear the screen\n"
-        "  cpuid                - Show CPU vendor/family/model/features\n"
-        "  print-kernel-stack   - Print the current kernel stack (for debugging purposes)\n"
-        "  print-registers      - Print the current CPU registers (for debugging purposes)\n");
+    printk("Available debug commands:\n"
+           "  help                 - Show this help\n"
+           "  reboot               - Reboot the machine\n"
+           "  halt                 - Power halt the machine\n"
+           "  clear                - Clear the screen\n"
+           "  cpuid                - Show CPU vendor/family/model/features\n"
+           "  print-kernel-stack   - Print the current kernel stack (for "
+           "debugging purposes)\n"
+           "  print-registers      - Print the current CPU registers (for "
+           "debugging purposes)\n");
 }
 
 static void shell_halt()
@@ -167,8 +168,8 @@ static void interpret(char *buf)
 static void get_line() // char *buf, unsigned int buflen)
 {
     char *buf = shell_buffers[tty_current()];
-    // On récupère la longueur courante du buffer (utile si on revient sur un TTY déjà utilisé)
-    // buf[0] = 0;
+    // On récupère la longueur courante du buffer (utile si on revient sur un
+    // TTY déjà utilisé) buf[0] = 0;
     unsigned int len = 0;
     while (buf[len] && len < SHELL_BUF_SIZE - 1)
         len++;

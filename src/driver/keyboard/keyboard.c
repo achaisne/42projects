@@ -5,7 +5,8 @@
 #include "vectors_referencies.h"
 
 /**
- * @return the ps2_key_event_t struct representing the keyboard combinaison pressed
+ * @return the ps2_key_event_t struct representing the keyboard combinaison
+ * pressed
  */
 ps2_key_event_t keyboard_read_event()
 {

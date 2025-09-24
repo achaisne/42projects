@@ -113,9 +113,7 @@ void cpuid(uint32_t leaf, uint32_t subleaf, generals_regs_t *out)
     if (!out)
         return;
 
-    __asm__ volatile("cpuid"
-                     : "=a"(a), "=b"(b), "=c"(c), "=d"(d)
-                     : "a"(leaf), "c"(subleaf));
+    __asm__ volatile("cpuid" : "=a"(a), "=b"(b), "=c"(c), "=d"(d) : "a"(leaf), "c"(subleaf));
 
     out->eax = a;
     out->ebx = b;

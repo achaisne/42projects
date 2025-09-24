@@ -11,8 +11,8 @@
 #define PIC_INIT 0x10                            // enter initialization mode
 #define PIC_MASTER_SLAVE_CONNECT 0x04            // Bit 2 is 1 → “I (the master) have a slave connected on my IR2 pin.”
 #define PIC_SLAVE_MASTER_CONNECT 0x02            // Value 2 → “I (the slave) am connected to the master’s line 2.”
-#define PIC_8086_MODE 0x01                       // “Use 8086/88 mode,” which is the standard PC way of delivering interrupts.
-#define PIC_MASK_ALL 0xFF                        // mask all interupt
+#define PIC_8086_MODE 0x01 // “Use 8086/88 mode,” which is the standard PC way of delivering interrupts.
+#define PIC_MASK_ALL 0xFF  // mask all interupt
 
 /**
  * initialise Programmable Interrupt Controller

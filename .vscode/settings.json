@@ -1,8 +1,11 @@
 {
     "files.associations": {
         "*/**.c": "c",
-        "*/**.h": "c",
-        "idt.h": "c"
+        "*/**.h": "c"
     },
-    "ftkfs.gdbPort": "26000"
+    "ftkfs.gdbPort": "26000",
+    "C_Cpp.clang_format_style": "file",
+    "C_Cpp.default.formatting": "clangFormat",
+    "editor.defaultFormatter": "xaver.clang-format",
+    "editor.formatOnSave": true
 }
