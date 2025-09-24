@@ -141,7 +141,7 @@ static void ps2_handle_scancode(uint8_t scancode)
     }
 }
 
-void ps2_init(void)
+void ps2_init()
 {
     ps2_queue.head = 0;
     ps2_queue.tail = 0;
@@ -156,12 +156,12 @@ void ps2_init(void)
         (void)inb(PS2_DATA_PORT);
 }
 
-int ps2_can_read(void)
+int ps2_can_read()
 {
     return (circular_queue_count(&ps2_queue) >= 4);
 }
 
-ps2_key_event_t ps2_read_event(void)
+ps2_key_event_t ps2_read_event()
 {
     ps2_key_event_t event = {0};
     while (!ps2_can_read())

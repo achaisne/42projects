@@ -21,7 +21,7 @@ typedef struct idt_descriptor_s
 } __attribute__((packed)) idt_descriptor_t;
 
 static interrupt_handler_t handlers[IDT_VECTOR_COUNT]; // pointer array on interupt function handler
-extern void (*vectors[])();                        // deckared in vector.S
+extern void (*vectors[])();                            // deckared in vector.S
 
 /**
  * load the idt
@@ -78,7 +78,7 @@ void set_idt_handler(uint8_t vector, interrupt_handler_t handler)
  * 0x8E = P=1, DPL=0, S=0, TYPE=0xE : kernel interrupt gate (clears IF)
  * 0xEE = P=1, DPL=3, S=0, TYPE=0xE : user-callable interrupt gate (e.g., int 0x80)
  */
-static void set_idt_gate(idt_entry_t *idt, void (*handler)(void), uint16_t selector, uint8_t flags)
+static void set_idt_gate(idt_entry_t *idt, void (*handler)(), uint16_t selector, uint8_t flags)
 {
     uint32_t base = (uint32_t)handler;
     idt->offset_low = base & 0xFFFF;

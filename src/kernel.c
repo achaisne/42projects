@@ -5,7 +5,7 @@
 #include "shell.h"
 #include "UART.h"
 
-void kernel_main(void)
+void kernel_main()
 {
     init_interupt();
     keyboard_init();

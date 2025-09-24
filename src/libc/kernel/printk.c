@@ -1,9 +1,9 @@
+#include <stdarg.h>
 #include "printk.h"
 #include "tty.h"
 #include "UART.h"
-#include <stdarg.h>
 
-static void print_char(char c)
+static void print_char(uint8_t c)
 {
     tty_putc(c);
     uart_write_char(c);
@@ -15,16 +15,16 @@ static void print_str(const char *s)
     uart_write_str(s);
 }
 
-static void print_dec(int n, int padding, char pad_char, int force_sign)
+static void print_dec(int32_t n, int32_t padding, uint8_t pad_char, int32_t force_sign)
 {
-    char numbuf[16];
-    int num_i = 0;
-    unsigned int u = n;
-    int neg = 0;
+    uint8_t numbuf[16];
+    int32_t num_i = 0;
+    uint32_t u = n;
+    int32_t neg = 0;
     if (n < 0)
     {
         neg = 1;
-        u = (unsigned int)(-(n + 1)) + 1;
+        u = (uint32_t)(-(n + 1)) + 1;
     }
     if (u == 0)
     {
@@ -38,25 +38,25 @@ static void print_dec(int n, int padding, char pad_char, int force_sign)
             u /= 10;
         }
     }
-    for (int j = 0; j < num_i / 2; j++)
+    for (int32_t j = 0; j < num_i / 2; j++)
     {
-        char tmp = numbuf[j];
+        uint8_t tmp = numbuf[j];
         numbuf[j] = numbuf[num_i - 1 - j];
         numbuf[num_i - 1 - j] = tmp;
     }
     numbuf[num_i] = '\0';
 
-    int sign = (neg || force_sign);
-    int total_len = num_i + (sign ? 1 : 0);
-    int pad_len = (padding > total_len) ? (padding - total_len) : 0;
+    int32_t sign = (neg || force_sign);
+    int32_t total_len = num_i + (sign ? 1 : 0);
+    int32_t pad_len = (padding > total_len) ? (padding - total_len) : 0;
 
     char buf[20];
-    int i = 0;
+    int32_t i = 0;
     if (neg)
         buf[i++] = '-';
     else if (force_sign)
         buf[i++] = '+';
-    for (int j = 0; j < pad_len; j++)
+    for (int32_t j = 0; j < pad_len; j++)
         buf[i++] = pad_char;
     for (int j = 0; j < num_i; j++)
         buf[i++] = numbuf[j];

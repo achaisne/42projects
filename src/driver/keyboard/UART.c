@@ -1,15 +1,14 @@
+
 #include "kernel.h"
 #include "UART.h"
 #include "circular_queue.h"
-
-#define COM1_BASE 0x3F8
 
 static circular_queue_t uart_queue;
 
 /**
  * Returns non‑zero when the UART/COM is ready to transmit data
  */
-int uart_can_read()
+bool uart_can_read()
 {
     return (!circular_queue_is_empty(&uart_queue));
 }
@@ -29,13 +28,13 @@ unsigned char uart_read_char()
  */
 static int is_serial_empty()
 {
-    return inb(COM1_BASE + 5) & 0x20;
+    return (inb(COM1_BASE + 5) & 0x20) != 0;
 }
 
 /**
  * Write a char to the UART/COM port
  */
-void uart_write_char(unsigned char c)
+void uart_write_char(uint8_t c)
 {
     if (c == '\n')
     {
