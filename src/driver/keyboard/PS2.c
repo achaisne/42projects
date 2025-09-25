@@ -158,12 +158,17 @@ int ps2_can_read()
 ps2_key_event_t ps2_read_event()
 {
     ps2_key_event_t event = {0};
+    unsigned char ascii, mods, special, scancode;
     while (!ps2_can_read())
         __asm__ volatile("hlt");
-    event.ascii = (char)circular_queue_dequeue(&ps2_queue);
-    event.mods = circular_queue_dequeue(&ps2_queue);
-    event.special = circular_queue_dequeue(&ps2_queue);
-    event.scancode = circular_queue_dequeue(&ps2_queue);
+    circular_queue_dequeue(&ps2_queue, &ascii);
+    circular_queue_dequeue(&ps2_queue, &mods);
+    circular_queue_dequeue(&ps2_queue, &special);
+    circular_queue_dequeue(&ps2_queue, &scancode);
+    event.ascii = (char)ascii;
+    event.mods = mods;
+    event.special = special;
+    event.scancode = scancode;
     return event;
 }
 

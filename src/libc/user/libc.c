@@ -10,9 +10,9 @@ int strcmp(const char *s1, const char *s2)
     return *(const unsigned char *)s1 - *(const unsigned char *)s2;
 }
 
-unsigned int strlen(const char *s)
+size_t strlen(const char *s)
 {
-    unsigned int len = 0;
+    size_t len = 0;
     while (s[len])
         len++;
     return len;

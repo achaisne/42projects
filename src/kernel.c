@@ -6,11 +6,11 @@
 #include "shell.h"
 #include "UART.h"
 
-// Structures statiques pour la pagination
+// Static structures for paging
 static PageDirectory kernel_page_directory __attribute__((aligned(PAGE_SIZE)));
 static PageTable kernel_page_tables[PAGE_ENTRIES] __attribute__((aligned(PAGE_SIZE)));
 
-#define MAX_PHYS_MEM (10 * 1024 * 1024) // 10 Mo max
+#define MAX_PHYS_MEM (10 * 1024 * 1024) // 10 MB max
 #define PHYS_PAGES (MAX_PHYS_MEM / PAGE_SIZE)
 static uint8_t phys_bitmap[PHYS_PAGES / 8] = {0};
 
@@ -26,7 +26,7 @@ static uint32_t find_free_phys_page(void)
             return i * PAGE_SIZE;
         }
     }
-    return 0; // Plus de pages libres
+    return 0; // No more free pages
 }
 
 static void release_phys_page(uint32_t addr)
@@ -39,18 +39,18 @@ static void release_phys_page(uint32_t addr)
 
 void memory_init(void)
 {
-    // Initialisation du bitmap physique
+    // Initialize physical bitmap
     for (uint32_t i = 0; i < sizeof(phys_bitmap); ++i)
     {
         phys_bitmap[i] = 0;
     }
-    // Mapper l'espace kernel (ex: 0xC0000000 à 0xC0000000 + 1Mo)
+    // Map kernel space (e.g. 0xC0000000 to 0xC0000000 + 1MB)
     for (uint32_t addr = KERNEL_SPACE_START; addr < KERNEL_SPACE_START + (1 << 20); addr += PAGE_SIZE)
     {
         uint32_t phys = addr - KERNEL_SPACE_START + 0x100000;
         map_page(addr, phys, PAGE_RW);
     }
-    // Activer la pagination
+    // Enable paging
     asm volatile("mov %0, %%cr3" ::"r"(&kernel_page_directory));
     uint32_t cr0;
     asm volatile("mov %%cr0, %0" : "=r"(cr0));
@@ -103,9 +103,9 @@ void unmap_page(uint32_t virt_addr)
     asm volatile("invlpg (%0)" ::"r"(virt_addr) : "memory");
 }
 
-// Allocateur bump pour le kernel
-static uint32_t kernel_heap_start = KERNEL_SPACE_START + (1 << 20);        // Après le mapping initial
-static uint32_t kernel_heap_end = KERNEL_SPACE_START + (10 * 1024 * 1024); // Limite 10 Mo
+// Bump allocator for kernel
+static uint32_t kernel_heap_start = KERNEL_SPACE_START + (1 << 20);        // After initial mapping
+static uint32_t kernel_heap_end = KERNEL_SPACE_START + (10 * 1024 * 1024); // 10 MB limit
 static uint32_t kernel_heap_brk = 0;
 
 void *kmalloc(uint32_t size)
@@ -122,13 +122,13 @@ void *kmalloc(uint32_t size)
 
 void kfree(void *ptr)
 {
-    // Bump allocator : pas de free réel
+    // Bump allocator: no real free
     (void)ptr;
 }
 
 uint32_t ksize(void *ptr)
 {
-    // Non supporté en bump allocator
+    // Not supported in bump allocator
     (void)ptr;
     return 0;
 }
@@ -143,7 +143,7 @@ void *kbrk(uint32_t increment)
     return (void *)kernel_heap_brk;
 }
 
-// Allocateur bump pour l'espace virtuel (user)
+// Bump allocator for virtual (user) space
 static uint32_t user_heap_start = 0x100000;
 static uint32_t user_heap_end = USER_SPACE_END;
 static uint32_t user_heap_brk = 0;
@@ -162,13 +162,13 @@ void *vmalloc(uint32_t size)
 
 void vfree(void *ptr)
 {
-    // Bump allocator : pas de free réel
+    // Bump allocator: no real free
     (void)ptr;
 }
 
 uint32_t vsize(void *ptr)
 {
-    // Non supporté en bump allocator
+    // Not supported in bump allocator
     (void)ptr;
     return 0;
 }

@@ -10,28 +10,37 @@
 #include "idt.h"
 #include <stdbool.h>
 
+
 /**
- * Initialize the UART/COM port
+ * @brief Initialize the UART/COM port
  */
 void uart_init();
+
 /**
- * Write a char to the UART/COM port
+ * @brief Write a character to the UART/COM port
+ * @param c Character to write
  */
 void uart_write_char(uint8_t c);
+
 /**
- * Write a string to the UART/COM port
+ * @brief Write a string to the UART/COM port
+ * @param s String to write
  */
 void uart_write_str(const char *s);
+
 /**
- * Returns true when the UART/COM is ready to transmit data
+ * @brief Check if UART/COM port is ready to read
+ * @return true if ready, false otherwise
  */
 bool uart_can_read();
+
 /**
- * Read from the UART/COM port
+ * @brief Read a character from the UART/COM port
+ * @return Character read
  */
 uint8_t uart_read_char();
 
 /**
- * Handler d'interruption pour le port UART/COM
+ * @brief Interrupt handler for UART/COM port
  */
 void uart_interrupt_handler();

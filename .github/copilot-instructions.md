@@ -6,7 +6,9 @@ Ces règles s’appliquent à toute contribution générée par une IA dans ce d
 - Le développement concerne un kernel pour l’architecture i386 (32 bits).
 - Toujours privilégier les types entiers fixes du C99 : `uint8_t`, `uint16_t`, `uint32_t`, `int8_t`, `int16_t`, `int32_t` pour la clarté et la portabilité du code.
 - Utiliser le type `bool` (C99) pour les valeurs booléennes, au lieu de `int` avec 1 ou 0.
-- Utiliser NULL pour les pointeurs nuls.
+- Pour les pointeurs, utiliser les types `uintptr_t` ou `intptr_t` pour les conversions entre pointeurs et entiers.
+- Utiliser la valeur NULL pour désigner les pointeurs nuls.
+- Les réimplémentations de fonctions standard (comme `memcpy`, `memset`, `strlen`, etc.) doivent être conformes aux spécifications standards, et utiliser les bonnes signatures.
 
 ## 1. Style général
 - Respecter l’indentation à 4 espaces, jamais de tabulations.

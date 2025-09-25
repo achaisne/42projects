@@ -32,7 +32,26 @@ typedef struct
     uint8_t scancode; // Scancode brut
 } ps2_key_event_t;
 
+
+/**
+ * @brief Initialize the PS/2 keyboard driver
+ */
 void ps2_init();
+
+/**
+ * @brief Read a key event from the PS/2 queue
+ * @return Key event structure
+ */
 ps2_key_event_t ps2_read_event();
+
+/**
+ * @brief Check if a key event is available in the queue
+ * @return Non-zero if available, zero otherwise
+ */
 int ps2_can_read();
+
+/**
+ * @brief Interrupt handler for PS/2 keyboard
+ * @param frame Interrupt frame pointer
+ */
 void ps2_interrupt_handler(interrupt_frame_t *frame);

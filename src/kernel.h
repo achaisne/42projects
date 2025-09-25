@@ -5,7 +5,7 @@
  */
 #pragma once
 
-#define ALIGN_UP(x, align) (((x) + ((align) - 1)) & ~((align) - 1))
+#define ALIGN_UP(x, align) (((x) + ((align) - 1)) & ~((align) - 1)) ///< Aligns x up to the next multiple of align
 
 #include "x86.h"
 #include "interrupts.h"
@@ -13,36 +13,36 @@
 #include <stdbool.h>
 
 /**
- * @brief Taille d'une page mémoire (4 Ko)
+ * @brief Size of a memory page (4 KB)
  */
-#define PAGE_SIZE 4096
+#define PAGE_SIZE 4096 ///< Size of a memory page (4 KB)
 
 /**
- * @brief Adresse de début de l'espace kernel (ex: 0xC0000000)
+ * @brief Start address of kernel space (e.g. 0xC0000000)
  */
-#define KERNEL_SPACE_START 0xC0000000
+#define KERNEL_SPACE_START 0xC0000000 ///< Start address of kernel space
 
 /**
- * @brief Adresse de fin de l'espace user (ex: 0xBFFFFFFF)
+ * @brief End address of user space (e.g. 0xBFFFFFFF)
  */
-#define USER_SPACE_END 0xBFFFFFFF
+#define USER_SPACE_END 0xBFFFFFFF ///< End address of user space
 
 /**
- * @brief Nombre d'entrées dans une page directory/table
+ * @brief Number of entries in a page directory/table
  */
-#define PAGE_ENTRIES 1024
+#define PAGE_ENTRIES 1024 ///< Number of entries in a page directory/table
 
 /**
- * @brief Flags pour les droits d'accès mémoire
+ * @brief Flags for memory access rights
  */
-#define PAGE_PRESENT 0x1
-#define PAGE_RW 0x2
-#define PAGE_USER 0x4
-#define PAGE_WRITE_THROUGH 0x8
-#define PAGE_CACHE_DISABLE 0x10
+#define PAGE_PRESENT 0x1        ///< Page is present in memory
+#define PAGE_RW 0x2             ///< Page is writable
+#define PAGE_USER 0x4           ///< Page is accessible from user mode
+#define PAGE_WRITE_THROUGH 0x8  ///< Write-through caching enabled
+#define PAGE_CACHE_DISABLE 0x10 ///< Caching disabled for this page
 
 /**
- * @brief Structure d'une entrée de page directory/table
+ * @brief Page entry structure for directory/table
  */
 typedef struct PageEntry
 {
@@ -50,7 +50,7 @@ typedef struct PageEntry
 } PageEntry;
 
 /**
- * @brief Structure d'un Page Directory
+ * @brief Page Directory structure
  */
 typedef struct PageDirectory
 {
@@ -58,7 +58,7 @@ typedef struct PageDirectory
 } PageDirectory;
 
 /**
- * @brief Structure d'un Page Table
+ * @brief Page Table structure
  */
 typedef struct PageTable
 {
@@ -66,38 +66,38 @@ typedef struct PageTable
 } PageTable;
 
 /**
- * @brief Initialisation de la pagination
+ * @brief Initialize memory paging
  */
 void memory_init(void);
 
 /**
- * @brief Alloue une page physique
- * @return Adresse physique de la page allouée
+ * @brief Allocate a physical memory page
+ * @return Physical address of the allocated page
  */
 uint32_t alloc_phys_page(void);
 
 /**
- * @brief Libère une page physique
- * @param addr Adresse physique à libérer
+ * @brief Free a physical memory page
+ * @param addr Physical address to free
  */
 void free_phys_page(uint32_t addr);
 
 /**
- * @brief Mappe une page virtuelle vers une page physique
- * @param virt_addr Adresse virtuelle
- * @param phys_addr Adresse physique
- * @param flags Flags d'accès
+ * @brief Map a virtual page to a physical page
+ * @param virt_addr Virtual address
+ * @param phys_addr Physical address
+ * @param flags Access flags
  */
 void map_page(uint32_t virt_addr, uint32_t phys_addr, uint32_t flags);
 
 /**
- * @brief Unmappe une page virtuelle
- * @param virt_addr Adresse virtuelle
+ * @brief Unmap a virtual page
+ * @param virt_addr Virtual address
  */
 void unmap_page(uint32_t virt_addr);
 
 /**
- * @brief Helpers physiques
+ * @brief Physical memory helpers
  */
 void *kmalloc(uint32_t size);
 void kfree(void *ptr);
@@ -105,7 +105,7 @@ uint32_t ksize(void *ptr);
 void *kbrk(uint32_t increment);
 
 /**
- * @brief Helpers virtuels
+ * @brief Virtual memory helpers
  */
 void *vmalloc(uint32_t size);
 void vfree(void *ptr);
@@ -113,8 +113,8 @@ uint32_t vsize(void *ptr);
 void *vbrk(uint32_t increment);
 
 /**
- * @brief Kernel panic (fatal ou non)
- * @param msg Message d'erreur
- * @param fatal true = stop kernel, false = affiche seulement
+ * @brief Kernel panic handler
+ * @param msg Error message
+ * @param fatal true = stop kernel, false = only print
  */
 void kernel_panic(const char *msg, bool fatal);

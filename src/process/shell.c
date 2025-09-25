@@ -8,7 +8,7 @@
 #include "keyboard.h"
 
 #define SHELL_BUF_SIZE 75
-static char shell_buffers[NUM_TTYS][SHELL_BUF_SIZE];
+static uint8_t shell_buffers[NUM_TTYS][SHELL_BUF_SIZE];
 
 void shell_help()
 {
@@ -28,7 +28,9 @@ static void shell_halt()
 {
     outw(0x604, 0x2000);
     while (1)
+    {
         __asm__ volatile("hlt");
+    }
 }
 
 static void shell_clear()
@@ -40,7 +42,9 @@ static void shell_reboot()
 {
     uint8_t good = 0x02;
     while (good & 0x02)
+    {
         good = inb(0x64);
+    }
     outb(0x64, 0xFE);
 }
 
@@ -140,24 +144,40 @@ static void shell_print_registers()
     printk("ESI=%x EDI=%x EBP=%x ESP=%x\n", esi, edi, ebp, esp);
 }
 
-static void interpret(char *buf)
+static void interpret(uint8_t *buf)
 {
-    if (!strcmp(buf, "reboot"))
+    if (!strcmp((const char *)buf, "reboot"))
+    {
         shell_reboot();
-    else if (!strcmp(buf, "halt"))
+    }
+    else if (!strcmp((const char *)buf, "halt"))
+    {
         shell_halt();
-    else if (!strcmp(buf, "clear"))
+    }
+    else if (!strcmp((const char *)buf, "clear"))
+    {
         shell_clear();
-    else if (!strcmp(buf, "help"))
+    }
+    else if (!strcmp((const char *)buf, "help"))
+    {
         shell_help();
-    else if (!strcmp(buf, "cpuid"))
+    }
+    else if (!strcmp((const char *)buf, "cpuid"))
+    {
         shell_print_cpuid();
-    else if (!strcmp(buf, "print-kernel-stack"))
+    }
+    else if (!strcmp((const char *)buf, "print-kernel-stack"))
+    {
         shell_print_kernel_stack();
-    else if (!strcmp(buf, "print-registers"))
+    }
+    else if (!strcmp((const char *)buf, "print-registers"))
+    {
         shell_print_registers();
+    }
     else if (buf[0])
+    {
         printk("Unknown command\n");
+    }
 }
 
 /**
@@ -165,53 +185,68 @@ static void interpret(char *buf)
  * The line is stored in the buffer corresponding to the current TTY.
  * The function returns when the user presses Enter.
  */
-static void get_line() // char *buf, unsigned int buflen)
+static void handle_special_keys(ps2_key_event_t ev, uint8_t **buf, unsigned int *len)
 {
-    char *buf = shell_buffers[tty_current()];
-    // On récupère la longueur courante du buffer (utile si on revient sur un
-    // TTY déjà utilisé) buf[0] = 0;
+    if (ev.special && (ev.mods & 0x04))
+    { // Alt + Fn
+        int screen_num = ev.special - 1;
+        if (screen_num >= 0 && screen_num < NUM_TTYS)
+        {
+            *buf = (uint8_t *)shell_buffers[screen_num];
+            tty_switch(screen_num);
+            *len = 0;
+            while ((*buf)[*len] && *len < SHELL_BUF_SIZE - 1)
+            {
+                (*len)++;
+            }
+        }
+    }
+}
+
+static void handle_ascii_keys(ps2_key_event_t ev, uint8_t *buf, unsigned int *len)
+{
+    if (ev.ascii == '\n' || ev.ascii == '\r')
+    {
+        buf[*len] = '\0';
+        printk("\n");
+    }
+    else if (ev.ascii == '\b' && *len > 0)
+    {
+        (*len)--;
+        buf[*len] = '\0';
+        tty_backspace();
+        uart_write_str("\b \b");
+    }
+    else if (*len < SHELL_BUF_SIZE - 1 && ev.ascii >= 32 && ev.ascii < 127)
+    {
+        buf[(*len)++] = ev.ascii;
+        buf[*len] = '\0';
+        printk("%c", ev.ascii);
+    }
+}
+
+static void get_line()
+{
+    uint8_t *buf = shell_buffers[tty_current()];
     unsigned int len = 0;
     while (buf[len] && len < SHELL_BUF_SIZE - 1)
+    {
         len++;
+    }
 
     while (1)
     {
         ps2_key_event_t ev = keyboard_read_event();
-        // Gestion des touches spéciales (exemple : Alt+F1 à F4)
-        if (ev.special && (ev.mods & 0x04)) // Alt + Fn
+        handle_special_keys(ev, &buf, &len);
+        if (ev.special && (ev.mods & 0x04))
         {
-            int screen_num = ev.special - 1; // F1=1, F2=2, ...
-            if (screen_num >= 0 && screen_num < NUM_TTYS)
-            {
-                buf = shell_buffers[screen_num];
-                tty_switch(screen_num);
-                len = 0;
-                while (buf[len] && len < SHELL_BUF_SIZE - 1)
-                    len++;
-            }
             continue;
         }
-
+        handle_ascii_keys(ev, buf, &len);
         if (ev.ascii == '\n' || ev.ascii == '\r')
         {
-            buf[len] = '\0';
-            printk("\n");
             break;
         }
-        else if (ev.ascii == '\b' && len > 0)
-        {
-            len--;
-            buf[len] = '\0';
-            tty_backspace();
-            uart_write_str("\b \b");
-        }
-        else if (len < SHELL_BUF_SIZE - 1 && ev.ascii >= 32 && ev.ascii < 127)
-        {
-            buf[len++] = ev.ascii;
-            buf[len] = '\0';
-            printk("%c", ev.ascii);
-        }
-        // Sinon, ignorer (touche non imprimable ou spéciale)
     }
 }
 
@@ -220,7 +255,7 @@ void shell_run()
     while (1)
     {
         get_line();
-        char *buf = shell_buffers[tty_current()];
+        uint8_t *buf = shell_buffers[tty_current()];
         interpret(buf);
         buf[0] = 0;
         printk("%C1E42%C07> ");

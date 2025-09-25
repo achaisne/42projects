@@ -16,11 +16,13 @@ bool uart_can_read()
 /**
  * Read from the UART/COM port
  */
-unsigned char uart_read_char()
+uint8_t uart_read_char()
 {
     while (circular_queue_is_empty(&uart_queue))
         __asm__ volatile("hlt");
-    return circular_queue_dequeue(&uart_queue);
+    uint8_t value = 0;
+    circular_queue_dequeue(&uart_queue, &value);
+    return value;
 }
 
 /**
@@ -68,7 +70,7 @@ void uart_interrupt_handler()
 {
     while (inb(COM1_BASE + 5) & 0x01)
     {
-        unsigned char c = inb(COM1_BASE + 0);
+        uint8_t c = inb(COM1_BASE + 0);
         if (c == '\r')
             c = '\n';
         circular_queue_enqueue(&uart_queue, c);
