@@ -1,4 +1,4 @@
-#include "ft_traceroute.h"
+#include "traceroute.h"
 #include "args.h"
 #include "resolve.h"
 #include "output.h"

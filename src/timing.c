@@ -1,4 +1,4 @@
-#include "ft_traceroute.h"
+#include "timing.h"
 
 #include <sys/select.h>
 #include <unistd.h>
@@ -10,10 +10,19 @@ static long to_micro(long sec, long usec)
 
 double ft_elapsed_ms(const struct timeval *start, const struct timeval *end)
 {
-    long diff;
+    long sec;
+    long usec;
 
-    diff = to_micro(end->tv_sec - start->tv_sec, end->tv_usec - start->tv_usec);
-    return (double)diff / 1000.0;
+    sec = end->tv_sec - start->tv_sec;
+    usec = end->tv_usec - start->tv_usec;
+    if (usec < 0)
+    {
+        usec += 1000000L;
+        --sec;
+    }
+    if (sec < 0)
+        return 0.0;
+    return (double)to_micro(sec, usec) / 1000.0;
 }
 
 /**

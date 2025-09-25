@@ -1,5 +1,6 @@
-#include "ft_traceroute.h"
+#include "traceroute.h"
 #include "output.h"
+#include "probe.h"
 
 #include <errno.h>
 #include <stdio.h>

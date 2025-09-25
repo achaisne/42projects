@@ -1,4 +1,4 @@
-#include "ft_traceroute.h"
+#include "traceroute.h"
 
 #include <arpa/inet.h>
 #include <netdb.h>

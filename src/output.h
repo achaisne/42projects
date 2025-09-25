@@ -1,6 +1,6 @@
 #pragma once
 
-#include "ft_traceroute.h"
+#include "traceroute.h"
 
 void ft_print_header(const t_config *cfg);
 void ft_print_hop_start(int hop);

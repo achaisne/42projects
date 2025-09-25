@@ -1,7 +1,7 @@
 NAME := ft_traceroute
 CC := cc
 CFLAGS := -Wall -Wextra -Werror -std=c11
-INCLUDES := -Iinclude
+INCLUDES := -Isrc
 SRCS := \
 	src/main.c \
 	src/args.c \

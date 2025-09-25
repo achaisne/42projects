@@ -4,6 +4,9 @@
 #include <stdio.h>
 #include <string.h>
 
+/**
+ * sockaddr_in to string
+ */
 void ft_format_ip(char *buf, size_t len, const struct sockaddr_in *addr)
 {
     if (!inet_ntop(AF_INET, &addr->sin_addr, buf, len))
@@ -30,6 +33,9 @@ void ft_print_hop_start(int hop)
     printf("%2d  ", hop);
 }
 
+/**
+ * set and print last ip
+ */
 void ft_print_hop_result(const t_probe *probe, char *last_ip, size_t len)
 {
     char ip[FT_NAME_LEN];
@@ -47,6 +53,9 @@ void ft_print_hop_result(const t_probe *probe, char *last_ip, size_t len)
     printf("%.3f ms  ", probe->rtt_ms);
 }
 
+/**
+ * print time out insight
+ */
 void ft_print_timeout(void)
 {
     printf("*  ");

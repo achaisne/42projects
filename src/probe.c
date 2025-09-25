@@ -1,4 +1,5 @@
-#include "ft_traceroute.h"
+#include "probe.h"
+#include "timing.h"
 
 #include <arpa/inet.h>
 #include <errno.h>
@@ -61,12 +62,11 @@ static int recv_packet(int recv_fd, int timeout_ms, struct sockaddr_in *responde
  * parse the response, verify its full, and set is_final
  * @return 0 continue 1 end
  */
-static int parse_icmp(const unsigned char *buf, ssize_t len, uint16_t port, bool *is_final)
+static int parse_icmp(const unsigned char *buf, ssize_t len, uint16_t port, struct in_addr dest_addr, bool *is_final)
 {
     const struct ip      *ip_hdr;
     const struct icmphdr *icmp_hdr;
     const struct ip      *inner_ip;
-    const struct udphdr  *inner_udp;
     size_t                offset;
 
     if (len < (ssize_t)sizeof(struct ip)) // packet not full
@@ -82,14 +82,24 @@ static int parse_icmp(const unsigned char *buf, ssize_t len, uint16_t port, bool
     if (len < (ssize_t)(offset + sizeof(struct ip))) // packet not full
         return 0;
     inner_ip = (const struct ip *)(buf + offset);
+    if (inner_ip->ip_dst.s_addr != dest_addr.s_addr)
+        return 0;
+    if (inner_ip->ip_p != IPPROTO_UDP)
+        return 0;
     offset += inner_ip->ip_hl * 4;
-    if (len < (ssize_t)(offset + sizeof(struct udphdr))) // packet not full
-        return 0;
-    inner_udp = (const struct udphdr *)(buf + offset);
-    if (ntohs(inner_udp->uh_dport) != port) // this packet isnt for us
-        return 0;
+    if (len >= (ssize_t)(offset + sizeof(struct udphdr)))
+    {
+        const struct udphdr *inner_udp;
+
+        inner_udp = (const struct udphdr *)(buf + offset);
+        if (ntohs(inner_udp->uh_dport) != port) // this packet isnt for us
+            return 0;
+    }
     if (icmp_hdr->type == ICMP_DEST_UNREACH && icmp_hdr->code == ICMP_PORT_UNREACH) // since we sent to a random UDP port (that nobody is listening on), the host replies "Destination unreachable: Port unreachable."
+    {
+        if (is_final)
             *is_final = true;
+    }
     return 1;
 }
 
@@ -141,10 +151,10 @@ int ft_recv_probe(int recv_fd, uint16_t port, int timeout_ms, struct sockaddr_in
             continue;
         if (status < 0)
             return -1;
-        if (!parse_icmp(buffer, len, port, is_final))
+        if (!parse_icmp(buffer, len, port, dest_addr, is_final))
             continue;
-        if (*is_final && responder->sin_addr.s_addr != dest_addr.s_addr) // not every ICMP_PORT_UNREACH comes from the real destination. Some intermediate firewalls, NATs, or misconfigured routers may generate a "Port Unreachable" too.
-            *is_final = false;
+        if (compute_remaining(sent_at, timeout_ms, &checkpoint, &remaining) != 0)
+            return -1;
         *rtt_ms = ft_elapsed_ms(sent_at, &checkpoint);
         return 0;
     }
