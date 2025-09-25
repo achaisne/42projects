@@ -1,6 +1,6 @@
 #include "pic.h"
 #include "kernel.h"
-#include "vectors_referencies.h"
+#include "vectors_references.h"
 
 #define PIC_MASTER_COMMAND 0x20                  // master pic port
 #define PIC_MASTER_DATA (PIC_MASTER_COMMAND + 1) // master pic port data

@@ -30,6 +30,31 @@ Notes
 - The Makefile emits full debug info (`-g` for C, DWARF for NASM) so source breakpoints work.
 - If the GDB port is busy, either kill the process using it or change the port (`GDBPORT` / `ftkfs.gdbPort`).
 
+
+Kernel/User separation
+----------------------
+The project is organized to anticipate a clear separation between kernel code and user applications:
+
+- `src/libc/kernel/` contains functions strictly for kernel use (memory, display, interrupts, etc.).
+- `src/libc/user/` is reserved for functions usable by user applications (shell, utilities, etc.), compiled separately.
+- The shell (currently in `src/process/shell.c`) is intended to become a user application, launched by the kernel once process management is implemented.
+
+Current state:
+- The shell is launched directly by the kernel (no process management yet).
+- As soon as process management is available, the shell will be compiled as a user binary and loaded/executed by the kernel in user space.
+
+This separation improves security, maintainability, and prepares the project for multitasking and real userland support.
+
+Structure example:
+    src/
+      libc/
+        kernel/   # kernel-only functions
+        user/     # userland functions
+      process/
+        shell.c   # shell, to be moved to userland
+
+Makefile and build system will be updated to support separate compilation of user applications.
+
 Code style
 - If you see some errors in the code do : // error ? reason
 - If you have time to investigate errors do a research for "// error ?" then try to fix it

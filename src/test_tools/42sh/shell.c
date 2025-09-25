@@ -179,7 +179,14 @@ static void interpret(uint8_t *buf)
         printk("Unknown command\n");
     }
 }
-
+#if 0
+/*
+ * NOTE: This shell is currently launched directly by the kernel.
+ * It is intended to be migrated to user space as a user application
+ * once process management (fork/exec) is implemented.
+ * All dependencies on kernel functions will be refactored accordingly.
+ */
+#endif
 /**
  * Get a line of input from the user, handling backspaces and special keys.
  * The line is stored in the buffer corresponding to the current TTY.

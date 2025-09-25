@@ -2,7 +2,7 @@
 #include "PS2.h"
 #include "UART.h"
 #include "pic.h"
-#include "vectors_referencies.h"
+#include "vectors_references.h"
 
 /**
  * @return the ps2_key_event_t struct representing the keyboard combinaison
