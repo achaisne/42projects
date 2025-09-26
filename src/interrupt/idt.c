@@ -24,7 +24,7 @@ static interrupt_handler_t handlers[IDT_VECTOR_COUNT]; // pointer array on inter
 extern void (*vectors[])();                            // deckared in vector.S
 
 /**
- * load the idt
+ * @brief Load the IDT
  * @param descriptor the struct referencing the idt_descriptor_t memory space
  */
 void lidt(const idt_descriptor_t *descriptor)
@@ -44,8 +44,8 @@ static void default_handler(interrupt_frame_t *frame)
 }
 
 /**
- * handler rooter for interupt
- * @param frame a struct representing the interupt (error_no, vector num)
+ * @brief Handler rooter for interrupt
+ * @param frame a struct representing the interrupt (error_no, vector num)
  */
 void interrupt_common_handler(interrupt_frame_t *frame)
 {
@@ -56,7 +56,7 @@ void interrupt_common_handler(interrupt_frame_t *frame)
 }
 
 /**
- * set an handler function to a vector
+ * @brief Set an handler function to a vector
  * @param vector the vector (offset) you want set the handle for
  * @param handler pointer in the function who will be used to manage this vector
  */
@@ -89,7 +89,7 @@ static void set_idt_gate(idt_entry_t *idt, void (*handler)(), uint16_t selector,
 }
 
 /**
- * initialize the interupt, setting the interupt descriptor table (idt)
+ * @brief Initialize the interrupt, setting the interrupt descriptor table (idt)
  */
 void init_idt()
 {

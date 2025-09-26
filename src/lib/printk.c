@@ -137,9 +137,9 @@ static void print_hex(uint32_t n, uint8_t prefix, int32_t padding)
 }
 
 /**
- * @brief Kernel printf-like function (supports %d, %u, %x, %s, %c, %% and %Cxy for color)
+ * @brief Kernel-level printf-like function for formatted output.
  * @param fmt Format string
- * @param ... Arguments
+ * @param ... Variable arguments for formatting
  */
 void printk(const char *fmt, ...)
 {

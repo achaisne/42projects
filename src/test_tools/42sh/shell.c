@@ -1,4 +1,3 @@
-
 #include "kernel.h"
 #include "tty.h"
 #include "printk.h"
@@ -7,8 +6,26 @@
 #include "UART.h"
 #include "keyboard.h"
 
+static void get_line(void);
+static void interpret(uint8_t *buf);
+
 #define SHELL_BUF_SIZE 75
 static uint8_t shell_buffers[NUM_TTYS][SHELL_BUF_SIZE];
+
+/**
+ * @brief Run the interactive shell loop
+ */
+void shell_run()
+{
+    while (1)
+    {
+        get_line();
+        uint8_t *buf = shell_buffers[tty_current()];
+        interpret(buf);
+        buf[0] = 0;
+        printk("%C1E42%C07> ");
+    }
+}
 
 void shell_help()
 {
@@ -24,6 +41,9 @@ void shell_help()
            "debugging purposes)\n");
 }
 
+/**
+ * @brief Halt the machine by sending the ACPI halt command and executing hlt in a loop.
+ */
 static void shell_halt()
 {
     outw(0x604, 0x2000);
@@ -33,11 +53,17 @@ static void shell_halt()
     }
 }
 
+/**
+ * @brief Clear the current TTY screen.
+ */
 static void shell_clear()
 {
     tty_clear();
 }
 
+/**
+ * @brief Reboot the machine using the keyboard controller.
+ */
 static void shell_reboot()
 {
     uint8_t good = 0x02;
@@ -48,6 +74,9 @@ static void shell_reboot()
     outb(0x64, 0xFE);
 }
 
+/**
+ * @brief Print CPU vendor, family, model and supported features using CPUID instruction.
+ */
 static void shell_print_cpuid()
 {
     if (!has_cpuid())
@@ -105,6 +134,9 @@ static void shell_print_cpuid()
     printk("\n");
 }
 
+/**
+ * @brief Print a hexdump of the current kernel stack from ESP.
+ */
 static void shell_print_kernel_stack()
 {
     uint32_t esp;
@@ -129,6 +161,9 @@ static void shell_print_kernel_stack()
     }
 }
 
+/**
+ * @brief Print the current values of general-purpose CPU registers.
+ */
 static void shell_print_registers()
 {
     uint32_t eax, ebx, ecx, edx, esi, edi, ebp, esp;
@@ -144,6 +179,10 @@ static void shell_print_registers()
     printk("ESI=%x EDI=%x EBP=%x ESP=%x\n", esi, edi, ebp, esp);
 }
 
+/**
+ * @brief Interpret and execute a shell command from the input buffer.
+ * @param buf Buffer containing the command string.
+ */
 static void interpret(uint8_t *buf)
 {
     if (!strcmp((const char *)buf, "reboot"))
@@ -192,6 +231,12 @@ static void interpret(uint8_t *buf)
  * The line is stored in the buffer corresponding to the current TTY.
  * The function returns when the user presses Enter.
  */
+/**
+ * @brief Handle special key events (e.g. Alt+Fn for TTY switch) in the shell input.
+ * @param ev PS/2 key event structure.
+ * @param buf Pointer to the current input buffer pointer.
+ * @param len Pointer to the current input length.
+ */
 static void handle_special_keys(ps2_key_event_t ev, uint8_t **buf, unsigned int *len)
 {
     if (ev.special && (ev.mods & 0x04))
@@ -210,6 +255,12 @@ static void handle_special_keys(ps2_key_event_t ev, uint8_t **buf, unsigned int 
     }
 }
 
+/**
+ * @brief Handle ASCII key events (character input, backspace, enter) in the shell input.
+ * @param ev PS/2 key event structure.
+ * @param buf Input buffer.
+ * @param len Pointer to the current input length.
+ */
 static void handle_ascii_keys(ps2_key_event_t ev, uint8_t *buf, unsigned int *len)
 {
     if (ev.ascii == '\n' || ev.ascii == '\r')
@@ -232,6 +283,10 @@ static void handle_ascii_keys(ps2_key_event_t ev, uint8_t *buf, unsigned int *le
     }
 }
 
+/**
+ * @brief Read a line of input from the user, handling special and ASCII keys.
+ *        Stores the result in the buffer for the current TTY.
+ */
 static void get_line()
 {
     uint8_t *buf = shell_buffers[tty_current()];
@@ -254,17 +309,5 @@ static void get_line()
         {
             break;
         }
-    }
-}
-
-void shell_run()
-{
-    while (1)
-    {
-        get_line();
-        uint8_t *buf = shell_buffers[tty_current()];
-        interpret(buf);
-        buf[0] = 0;
-        printk("%C1E42%C07> ");
     }
 }

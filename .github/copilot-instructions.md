@@ -46,18 +46,81 @@ Ces règles s’appliquent à toute contribution générée par une IA dans ce d
 
 ## 7. Headers et inclusion
 - Toujours protéger les headers avec des "#pragma once".
-- Inclure uniquement ce qui est nécessaire.
-- Ne jamais inclure un fichier source `.c`.
 
-## 8. Compilation et portabilité
+
+## 7.1. Ordre des éléments dans un header `.h`
+Respecter l’ordre suivant pour organiser le contenu d’un fichier header :
+1. **Protection du header** : `#pragma once` (ou include guard si besoin)
+2. **Includes nécessaires** : inclure uniquement les headers indispensables
+3. **Définitions de macros et constantes globales** : `#define` partagées, avec commentaires
+4. **Typedef, enums, structs** : types publics (PascalCase)
+5. **Déclarations de fonctions** : prototypes publics, documentés Doxygen
+6. **Variables externes** : uniquement si nécessaire
+
+Exemple :
+```c
+#pragma once
+
+#include <stdint.h>
+#include "memory.h" // Only if needed
+
+#define PAGE_SIZE 4096  ///< Memory page size
+
 - Le code doit compiler sans warnings avec `-Wall -Wextra -Werror`.
 - Éviter les extensions non standard du C.
 - Privilégier le C99 sauf indication contraire.
+
 
 ## 9. Tests et robustesse
 - Toujours valider les entrées utilisateur ou externes.
 
 ## 10. Spécificités kernel/OS
+
+/**
+ * @brief Initializes the memory manager.
+ * @return true on success, false on failure.
+ */
+bool memory_init(void);
+
+extern uint32_t kernel_base_addr;
+## 7.2. Ordre des éléments dans un fichier source `.c`
+Respecter l’ordre suivant pour organiser le contenu d’un fichier source :
+1. **Includes nécessaires** : headers standards et du projet, uniquement ce qui est indispensable
+2. **Macros locales** : macros internes au module, juste après les includes
+3. **Constantes locales** : constantes locales (static const, etc.) propres au module
+4. **Variables globales statiques** : variables globales statiques (visibles uniquement dans ce fichier)
+5. **Déclarations de fonctions statiques** : prototypes des fonctions statiques internes, si utilisées avant leur définition
+6. **Implémentations des fonctions** :
+   - Fonctions publiques (exportées via le header)
+   - Fonctions statiques internes (helpers, etc.)
+7. **Commentaires Doxygen** : documenter chaque fonction publique et structure complexe
+
+Exemple :
+```c
+#include "memory.h"
+#include <stdint.h>
+
+#define LOCAL_HELPER(x) ((x) * 2) // Macro interne au module
+
+static const uint32_t DEFAULT_SIZE = 1024;
+
+static int internal_counter = 0;
+
+static void helper_function(void);
+
+/**
+ * @brief Initializes the memory manager.
+ * @return true on success, false on failure.
+ */
+bool memory_init(void) {
+	// ...code...
+}
+
+static void helper_function(void) {
+	// ...code...
+}
+```
+```
 - Ne jamais utiliser de fonctions de la libc standard non autorisées.
 - Respecter les contraintes d’environnement bas niveau (pas d’allocation dynamique si proscrite, pas d’I/O standard, etc).
 

@@ -4,6 +4,25 @@
 #define PS2_DATA_PORT 0x60
 #define PS2_STATUS_PORT 0x64
 
+#define PS2_SPECIAL_NONE 0
+#define PS2_SPECIAL_F1 1
+#define PS2_SPECIAL_F2 2
+#define PS2_SPECIAL_F3 3
+#define PS2_SPECIAL_F4 4
+#define PS2_SPECIAL_F5 5
+#define PS2_SPECIAL_F6 6
+#define PS2_SPECIAL_F7 7
+#define PS2_SPECIAL_F8 8
+#define PS2_SPECIAL_F9 9
+#define PS2_SPECIAL_F10 10
+#define PS2_SPECIAL_F11 11
+#define PS2_SPECIAL_F12 12
+
+#define PS2_MOD_SHIFT 0x01
+#define PS2_MOD_CTRL 0x02
+#define PS2_MOD_ALT 0x04
+#define PS2_MOD_CAPS 0x08
+
 static circular_queue_t ps2_queue;
 
 static int shift_pressed = 0;
@@ -28,24 +47,53 @@ static const char scancode_shift_ascii[128] = {
     0,   0,   0,   0,   0,   0,   0,   0,    0,   0,   0,   0,   0,   0,   0,    0,    0,   0,   0,   0,   0,
     0,   0,   0,   0,   0,   0,   0,   0,    0,   0,   0,   0,   0,   0,   0,    0,    0,   0,   0};
 
-#define PS2_SPECIAL_NONE 0
-#define PS2_SPECIAL_F1 1
-#define PS2_SPECIAL_F2 2
-#define PS2_SPECIAL_F3 3
-#define PS2_SPECIAL_F4 4
-#define PS2_SPECIAL_F5 5
-#define PS2_SPECIAL_F6 6
-#define PS2_SPECIAL_F7 7
-#define PS2_SPECIAL_F8 8
-#define PS2_SPECIAL_F9 9
-#define PS2_SPECIAL_F10 10
-#define PS2_SPECIAL_F11 11
-#define PS2_SPECIAL_F12 12
+/**
+ * @brief Initialize the PS/2 keyboard driver
+ */
+void ps2_init()
+{
+    ps2_queue.head = 0;
+    ps2_queue.tail = 0;
+    for (int i = 0; i < 256; i++)
+        key_state[i] = false;
+    shift_pressed = 0;
+    ctrl_pressed = 0;
+    alt_pressed = 0;
+    caps_lock = 0;
 
-#define PS2_MOD_SHIFT 0x01
-#define PS2_MOD_CTRL 0x02
-#define PS2_MOD_ALT 0x04
-#define PS2_MOD_CAPS 0x08
+    while (inb(PS2_STATUS_PORT) & 0x01)
+        (void)inb(PS2_DATA_PORT);
+}
+
+/**
+ * @brief Read a key event from the PS/2 queue
+ * @return Key event structure
+ */
+ps2_key_event_t ps2_read_event()
+{
+    ps2_key_event_t event = {0};
+    unsigned char ascii, mods, special, scancode;
+    while (!ps2_can_read())
+        __asm__ volatile("hlt");
+    circular_queue_dequeue(&ps2_queue, &ascii);
+    circular_queue_dequeue(&ps2_queue, &mods);
+    circular_queue_dequeue(&ps2_queue, &special);
+    circular_queue_dequeue(&ps2_queue, &scancode);
+    event.ascii = (char)ascii;
+    event.mods = mods;
+    event.special = special;
+    event.scancode = scancode;
+    return event;
+}
+
+/**
+ * @brief Check if a key event is available in the queue
+ * @return Non-zero if available, zero otherwise
+ */
+int ps2_can_read()
+{
+    return (circular_queue_count(&ps2_queue) >= 4);
+}
 
 static char decode_scancode(unsigned char scancode)
 {
@@ -135,43 +183,10 @@ static void ps2_handle_scancode(uint8_t scancode)
     }
 }
 
-void ps2_init()
-{
-    ps2_queue.head = 0;
-    ps2_queue.tail = 0;
-    for (int i = 0; i < 256; i++)
-        key_state[i] = false;
-    shift_pressed = 0;
-    ctrl_pressed = 0;
-    alt_pressed = 0;
-    caps_lock = 0;
-
-    while (inb(PS2_STATUS_PORT) & 0x01)
-        (void)inb(PS2_DATA_PORT);
-}
-
-int ps2_can_read()
-{
-    return (circular_queue_count(&ps2_queue) >= 4);
-}
-
-ps2_key_event_t ps2_read_event()
-{
-    ps2_key_event_t event = {0};
-    unsigned char ascii, mods, special, scancode;
-    while (!ps2_can_read())
-        __asm__ volatile("hlt");
-    circular_queue_dequeue(&ps2_queue, &ascii);
-    circular_queue_dequeue(&ps2_queue, &mods);
-    circular_queue_dequeue(&ps2_queue, &special);
-    circular_queue_dequeue(&ps2_queue, &scancode);
-    event.ascii = (char)ascii;
-    event.mods = mods;
-    event.special = special;
-    event.scancode = scancode;
-    return event;
-}
-
+/**
+ * @brief Interrupt handler for PS/2 keyboard
+ * @param frame Interrupt frame pointer
+ */
 void ps2_interrupt_handler(interrupt_frame_t *frame)
 {
     (void)frame;

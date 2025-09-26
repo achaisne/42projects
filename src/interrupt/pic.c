@@ -15,9 +15,7 @@
 #define PIC_MASK_ALL 0xFF  // mask all interupt
 
 /**
- * initialise Programmable Interrupt Controller
- * /!\ Avoid collisions with CPU exceptions (0–31).
- * x86 reserves vectors 0x00–0x1F for CPU exceptions (divide-by-zero, page fault, etc.).
+ * @brief Initialise Programmable Interrupt Controller
  * @param offset1 the vector offset for master (should be 8 aligned : %8 == 0)
  * @param offset2 the vector offset for slave (should be 8 aligned : %8 == 0)
  */
@@ -48,10 +46,8 @@ static inline uint8_t vector_to_irq(uint8_t vector)
 }
 
 /**
- * End Of Interrupt, akwnoledge the interupt, permeting to manage an other one.
- * If the IRQ came from the slave (IRQ ≥ 8): send EOI to slave first, then master.
- * If it came from the master (IRQ 0–7): send EOI to the master only.
- * @param irq interupt request num
+ * @brief Send End Of Interrupt (EOI) signal to PIC
+ * @param irq Interrupt request number
  */
 void pic_send_eoi(uint8_t irq)
 {
@@ -74,8 +70,8 @@ static inline uint16_t get_pic_data_port(uint8_t irq)
 }
 
 /**
- * enable on irq vector
- * @param irq the vector to enable
+ * @brief Disable a specific IRQ line
+ * @param irq Interrupt request number
  */
 void pic_desable_irq(uint8_t irq)
 {
@@ -88,8 +84,8 @@ void pic_desable_irq(uint8_t irq)
 }
 
 /**
- * disable on irq vector
- * @param irq the vector to disable
+ * @brief Enable a specific IRQ line
+ * @param irq Interrupt request number
  */
 void pic_enable_irq(uint8_t irq)
 {

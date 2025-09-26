@@ -35,6 +35,9 @@ void tty_scroll()
     }
 }
 
+/**
+ * @brief Initialize TTYs (virtual screens)
+ */
 void tty_init()
 {
     for (int i = 0; i < NUM_TTYS; i++)
@@ -56,6 +59,10 @@ void tty_init()
     }
 }
 
+/**
+ * @brief Print a character to the current TTY
+ * @param c Character to print
+ */
 void tty_putc(uint8_t c)
 {
     char *buf = tty_buffers[active_tty];

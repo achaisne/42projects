@@ -1,7 +1,5 @@
 #pragma once
-
 #include "PS2.h"
-
 
 /**
  * @brief Initialize keyboard drivers and set up interrupts

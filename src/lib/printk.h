@@ -1,8 +1,5 @@
-
 #pragma once
-
 #include "kernel.h"
-
 
 /**
  * @brief Kernel-level printf-like function for formatted output.

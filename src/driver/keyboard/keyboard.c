@@ -4,9 +4,11 @@
 #include "pic.h"
 #include "vectors_references.h"
 
+static void keyboard_interrupt_handler(interrupt_frame_t *frame);
+
 /**
- * @return the ps2_key_event_t struct representing the keyboard combinaison
- * pressed
+ * @brief Read a key event from keyboard (UART or PS/2)
+ * @return Key event structure
  */
 ps2_key_event_t keyboard_read_event()
 {
@@ -25,6 +27,19 @@ ps2_key_event_t keyboard_read_event()
 }
 
 /**
+ * @brief Initialize keyboard drivers and set up interrupts
+ */
+void keyboard_init()
+{
+    ps2_init();
+    uart_init();
+    set_idt_handler(IRQ_KEYBOARD, keyboard_interrupt_handler);
+    set_idt_handler(IRQ_SERIAL1, keyboard_interrupt_handler);
+    pic_enable_irq(1);
+    pic_enable_irq(4);
+}
+
+/**
  * keyboard interupt handler
  * @param frame interrupt_frame_t ptr representing the interupt
  */
@@ -35,17 +50,4 @@ static void keyboard_interrupt_handler(interrupt_frame_t *frame)
     else if (frame->int_no == IRQ_SERIAL1)
         uart_interrupt_handler();
     pic_send_eoi(frame->int_no);
-}
-
-/**
- * initialize keyboard ps2 and uart and set interupts handler for each
- */
-void keyboard_init()
-{
-    ps2_init();
-    uart_init();
-    set_idt_handler(IRQ_KEYBOARD, keyboard_interrupt_handler);
-    set_idt_handler(IRQ_SERIAL1, keyboard_interrupt_handler);
-    pic_enable_irq(1);
-    pic_enable_irq(4);
 }

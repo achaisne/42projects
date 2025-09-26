@@ -1,28 +1,25 @@
+#pragma once
 #include <stdint.h>
+#include <stdbool.h>
+
+/**
+ * @brief Maximum number of elements in the circular queue
+ */
+#define CIRCULAR_QUEUE_SIZE 64 ///< Maximum number of elements in the circular queue
 
 /**
  * @brief Error codes for circular queue operations
  */
-typedef enum CircularQueueStatus
-{
+typedef enum CircularQueueStatus {
     CIRCULAR_QUEUE_OK = 0,
     CIRCULAR_QUEUE_FULL = 1,
     CIRCULAR_QUEUE_EMPTY = 2
 } CircularQueueStatus;
-#pragma once
-
-#include <stdbool.h>
-#define CIRCULAR_QUEUE_SIZE 64 ///< Maximum number of elements in the circular queue
 
 /**
  * @brief Circular queue structure for byte storage.
- * @struct circular_queue_t
- * @var head Index of the next element to enqueue
- * @var tail Index of the next element to dequeue
- * @var queue Byte buffer
  */
-typedef struct circular_queue_s
-{
+typedef struct circular_queue_s {
     unsigned int head;
     unsigned int tail;
     unsigned char queue[CIRCULAR_QUEUE_SIZE];

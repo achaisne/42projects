@@ -1,7 +1,5 @@
 #pragma once
-
 #include <stdint.h>
-
 
 /**
  * @brief Initialize the Programmable Interrupt Controller (PIC)

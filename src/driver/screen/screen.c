@@ -19,7 +19,10 @@ static void move_screen_cursor(int32_t col, int32_t row)
 }
 
 /**
- *  Update the screen buffer with the contents of the provided buffer.
+ * @brief Update the screen buffer with the contents of the provided buffer
+ * @param buf Buffer containing screen data
+ * @param col Cursor column
+ * @param row Cursor row
  */
 void screen_update_buffer(const char *buf, int32_t col, int32_t row)
 {

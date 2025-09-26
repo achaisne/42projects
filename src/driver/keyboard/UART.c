@@ -1,4 +1,3 @@
-
 #include "kernel.h"
 #include "UART.h"
 #include "circular_queue.h"
@@ -6,7 +5,7 @@
 static circular_queue_t uart_queue;
 
 /**
- * Returns non‑zero when the UART/COM is ready to transmit data
+ * @brief Returns non‑zero when the UART/COM is ready to transmit data
  */
 bool uart_can_read()
 {
@@ -14,7 +13,7 @@ bool uart_can_read()
 }
 
 /**
- * Read from the UART/COM port
+ * @brief Read from the UART/COM port
  */
 uint8_t uart_read_char()
 {
@@ -26,7 +25,7 @@ uint8_t uart_read_char()
 }
 
 /**
- *  Returns non‑zero when the UART is ready to accept the next byte for
+ * @brief Returns non‑zero when the UART is ready to accept the next byte for
  * transmission
  */
 static int is_serial_empty()
@@ -35,7 +34,7 @@ static int is_serial_empty()
 }
 
 /**
- * Write a char to the UART/COM port
+ * @brief Write a char to the UART/COM port
  */
 void uart_write_char(uint8_t c)
 {
@@ -55,7 +54,7 @@ void uart_write_char(uint8_t c)
 }
 
 /**
- * Write a string to the UART/COM port
+ * @brief Write a string to the UART/COM port
  */
 void uart_write_str(const char *s)
 {
@@ -64,7 +63,7 @@ void uart_write_str(const char *s)
 }
 
 /**
- * handler for uart port interupt
+ * @brief Interrupt handler for UART/COM port
  */
 void uart_interrupt_handler()
 {
@@ -78,7 +77,7 @@ void uart_interrupt_handler()
 }
 
 /**
- * init the uart port
+ * @brief Init the uart port
  */
 void uart_init()
 {
