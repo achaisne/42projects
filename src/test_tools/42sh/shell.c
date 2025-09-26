@@ -1,12 +1,10 @@
-#include "kernel.h"
-#include "tty.h"
-#include "printk.h"
-#include "shell.h"
-#include "libc.h"
-#include "UART.h"
-#include "keyboard.h"
+// ...existing code...
+#include "input.h"
+#include "architecture/x86.h"  // Pour generals_regs_t et cpuid
+#include "driver/screen/tty.h" // Pour NUM_TTYS
+#include "lib/printk.h"
+#include <string.h>
 
-static void get_line(void);
 static void interpret(uint8_t *buf);
 
 #define SHELL_BUF_SIZE 75
@@ -19,8 +17,8 @@ void shell_run()
 {
     while (1)
     {
-        get_line();
         uint8_t *buf = shell_buffers[tty_current()];
+        input_read_line(buf, SHELL_BUF_SIZE);
         interpret(buf);
         buf[0] = 0;
         printk("%C1E42%C07> ");
@@ -229,83 +227,4 @@ static void interpret(uint8_t *buf)
  * The line is stored in the buffer corresponding to the current TTY.
  * The function returns when the user presses Enter.
  */
-/**
- * @brief Handle special key events (e.g. Alt+Fn for TTY switch) in the shell input.
- * @param ev PS/2 key event structure.
- * @param buf Pointer to the current input buffer pointer.
- * @param len Pointer to the current input length.
- */
-static void handle_special_keys(ps2_key_event_t ev, uint8_t **buf, unsigned int *len)
-{
-    if (ev.special && (ev.mods & 0x04))
-    { // Alt + Fn
-        int screen_num = ev.special - 1;
-        if (screen_num >= 0 && screen_num < NUM_TTYS)
-        {
-            *buf = (uint8_t *)shell_buffers[screen_num];
-            tty_switch(screen_num);
-            *len = 0;
-            while ((*buf)[*len] && *len < SHELL_BUF_SIZE - 1)
-            {
-                (*len)++;
-            }
-        }
-    }
-}
-
-/**
- * @brief Handle ASCII key events (character input, backspace, enter) in the shell input.
- * @param ev PS/2 key event structure.
- * @param buf Input buffer.
- * @param len Pointer to the current input length.
- */
-static void handle_ascii_keys(ps2_key_event_t ev, uint8_t *buf, unsigned int *len)
-{
-    if (ev.ascii == '\n' || ev.ascii == '\r')
-    {
-        buf[*len] = '\0';
-        printk("\n");
-    }
-    else if (ev.ascii == '\b' && *len > 0)
-    {
-        (*len)--;
-        buf[*len] = '\0';
-        tty_backspace();
-        uart_write_str("\b \b");
-    }
-    else if (*len < SHELL_BUF_SIZE - 1 && ev.ascii >= 32 && ev.ascii < 127)
-    {
-        buf[(*len)++] = ev.ascii;
-        buf[*len] = '\0';
-        printk("%c", ev.ascii);
-    }
-}
-
-/**
- * @brief Read a line of input from the user, handling special and ASCII keys.
- *        Stores the result in the buffer for the current TTY.
- */
-static void get_line()
-{
-    uint8_t *buf = shell_buffers[tty_current()];
-    unsigned int len = 0;
-    while (buf[len] && len < SHELL_BUF_SIZE - 1)
-    {
-        len++;
-    }
-
-    while (1)
-    {
-        ps2_key_event_t ev = keyboard_read_event();
-        handle_special_keys(ev, &buf, &len);
-        if (ev.special && (ev.mods & 0x04))
-        {
-            continue;
-        }
-        handle_ascii_keys(ev, buf, &len);
-        if (ev.ascii == '\n' || ev.ascii == '\r')
-        {
-            break;
-        }
-    }
-}
+// ...existing code...
