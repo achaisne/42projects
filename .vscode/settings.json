@@ -2,7 +2,8 @@
     "files.associations": {
         "*/**.c": "c",
         "*/**.h": "c",
-        "ps2.h": "c"
+        "ps2.h": "c",
+        "stdint.h": "c"
     },
     "ftkfs.gdbPort": "26000",
     "C_Cpp.clang_format_style": "file",

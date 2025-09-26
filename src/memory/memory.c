@@ -9,6 +9,9 @@
 #define PHYS_PAGES (MAX_PHYS_MEM / PAGE_SIZE)
 
 // Variables globales statiques
+/**
+ * @brief Start address of the kernel heap (after initial mapping)
+ */
 static uint32_t kernel_heap_start = KERNEL_SPACE_START + (1 << 20);        // After initial mapping
 static uint32_t kernel_heap_end = KERNEL_SPACE_START + (10 * 1024 * 1024); // 10 MB limit
 static uint32_t kernel_heap_brk = 0;
@@ -20,7 +23,15 @@ static PageTable kernel_page_tables[PAGE_ENTRIES] __attribute__((aligned(PAGE_SI
 static uint8_t phys_bitmap[PHYS_PAGES / 8] = {0};
 
 // Prototypes statiques
+/**
+ * @brief Find and allocate a free physical memory page.
+ * @return Physical address of the allocated page, or 0 if none available.
+ */
 static uint32_t find_free_phys_page(void);
+/**
+ * @brief Release a previously allocated physical memory page.
+ * @param addr Physical address to release.
+ */
 static void release_phys_page(uint32_t addr);
 
 /**
@@ -98,6 +109,10 @@ void *vbrk(uint32_t increment)
     return (void *)user_heap_brk;
 }
 
+/**
+ * @brief Find and allocate a free physical memory page.
+ * @return Physical address of the allocated page, or 0 if none available.
+ */
 static uint32_t find_free_phys_page(void)
 {
     for (uint32_t i = 0; i < PHYS_PAGES; ++i)
@@ -113,6 +128,10 @@ static uint32_t find_free_phys_page(void)
     return 0; // No more free pages
 }
 
+/**
+ * @brief Release a previously allocated physical memory page.
+ * @param addr Physical address to release.
+ */
 static void release_phys_page(uint32_t addr)
 {
     uint32_t i = addr / PAGE_SIZE;

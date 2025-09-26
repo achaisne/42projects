@@ -1,18 +1,17 @@
 
 #pragma once
 
-#include <stdbool.h>
-#include <stddef.h>
 #include <stdint.h>
+#include <stddef.h>
 
 /**
  * @brief Fill a memory area with a constant byte value
  * @param s Pointer to the memory area
- * @param c Value to set (as int32_t, but only the lower 8 bits are used)
+ * @param c Value to set
  * @param n Number of bytes to set
  * @return Pointer to the memory area
  */
-void *memset(void *s, int32_t c, size_t n);
+void *memset(void *s, int c, size_t n);
 
 /**
  * @brief Copy memory area from src to dest
@@ -55,12 +54,3 @@ int strcmp(const char *s1, const char *s2);
  * @return Length of the string
  */
 size_t strlen(const char *s);
-
-/**
- * @brief Check if a character is present in a table
- * @param c Character to search for
- * @param tab Table of characters
- * @param tab_size Size of the table
- * @return true if found, false otherwise
- */
-bool is_in_char(char c, char *tab, size_t tab_size);

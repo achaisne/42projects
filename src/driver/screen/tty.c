@@ -2,6 +2,9 @@
 #include "tty.h"
 #include "kernel.h"
 
+/**
+ * @brief Buffers for each TTY (virtual screen)
+ */
 static char tty_buffers[NUM_TTYS][VGA_WIDTH * VGA_HEIGHT * 2];
 static int32_t active_tty = 0;
 
@@ -14,6 +17,9 @@ int32_t tty_current()
     return active_tty;
 }
 
+/**
+ * @brief Scroll the current TTY buffer up by one line.
+ */
 void tty_scroll()
 {
     char *buf = tty_buffers[active_tty];
@@ -96,6 +102,9 @@ void tty_putc(uint8_t c)
     screen_update_buffer(buf, *col, *row);
 }
 
+/**
+ * @brief Remove the last character from the current TTY buffer and update the cursor.
+ */
 void tty_backspace()
 {
     char *buf = tty_buffers[active_tty];

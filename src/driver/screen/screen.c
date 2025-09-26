@@ -1,6 +1,11 @@
 #include "screen.h"
 #include "kernel.h"
 
+/**
+ * @brief Move the hardware screen cursor to the specified column and row.
+ * @param col Column position (0-based)
+ * @param row Row position (0-based)
+ */
 static void move_screen_cursor(int32_t col, int32_t row)
 {
     if (col < 0)
