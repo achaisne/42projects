@@ -30,15 +30,13 @@ void shell_run()
 void shell_help()
 {
     printk("Available debug commands:\n"
-           "  help                 - Show this help\n"
-           "  reboot               - Reboot the machine\n"
-           "  halt                 - Power halt the machine\n"
-           "  clear                - Clear the screen\n"
-           "  cpuid                - Show CPU vendor/family/model/features\n"
-           "  print-kernel-stack   - Print the current kernel stack (for "
-           "debugging purposes)\n"
-           "  print-registers      - Print the current CPU registers (for "
-           "debugging purposes)\n");
+           "  help               - Show this help\n"
+           "  reboot             - Reboot the machine\n"
+           "  halt               - Power halt the machine\n"
+           "  clear              - Clear the screen\n"
+           "  cpuid              - Show CPU vendor/family/model/features\n"
+           "  print-kernel-stack - Print the current kernel stack (for debugging purposes)\n"
+           "  print-registers    - Print the current CPU registers (for debugging purposes)\n");
 }
 
 /**

@@ -10,7 +10,6 @@
 #include "idt.h"
 #include <stdbool.h>
 
-
 /**
  * @brief Initialize the UART/COM port
  */
@@ -39,6 +38,11 @@ bool uart_can_read();
  * @return Character read
  */
 uint8_t uart_read_char();
+
+/**
+ * @brief UART/COM port interrupt handler (IRQ4)
+ */
+void uart_interrupt_handler(void);
 
 /**
  * @brief Interrupt handler for UART/COM port

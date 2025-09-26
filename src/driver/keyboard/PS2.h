@@ -1,6 +1,9 @@
 
 #pragma once
 
+#define PS2_DATA_PORT 0x60
+#define PS2_STATUS_PORT 0x64
+
 #define PS2_SPECIAL_NONE 0
 #define PS2_SPECIAL_F1 1
 #define PS2_SPECIAL_F2 2
@@ -32,11 +35,16 @@ typedef struct
     uint8_t scancode; // Scancode brut
 } ps2_key_event_t;
 
-
 /**
  * @brief Initialize the PS/2 keyboard driver
  */
 void ps2_init();
+
+/**
+ * @brief PS/2 keyboard interrupt handler (IRQ1)
+ * @param frame Interrupt frame pointer
+ */
+void ps2_interrupt_handler(interrupt_frame_t *frame);
 
 /**
  * @brief Read a key event from the PS/2 queue
