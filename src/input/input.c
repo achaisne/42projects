@@ -66,6 +66,9 @@ bool input_read_line(uint8_t *buf, uint32_t max_len)
                 len--;
                 buf[len] = '\0';
                 tty_backspace();
+                uart_write_char('\b');
+                uart_write_char(' ');
+                uart_write_char('\b');
             }
             else if (len < max_len - 1 && kev.ascii >= 32 && kev.ascii < 127)
             {
