@@ -31,11 +31,31 @@ static void move_screen_cursor(int32_t col, int32_t row)
  */
 void screen_update_buffer(const char *buf, int32_t col, int32_t row)
 {
-    for (int32_t i = 0; i < VGA_WIDTH * VGA_HEIGHT * 2; i++)
-        ((volatile uint8_t *)VGA_ADDRESS)[i] = buf[i];
     int32_t idx = (row * VGA_WIDTH + col) * 2;
+    for (int32_t i = 0; i < VGA_WIDTH * VGA_HEIGHT * 2; i++)
+    {
+        if (i == idx || i == idx + 1)
+        {
+            continue; // On ne touche pas à la case du curseur
+        }
+        ((volatile uint8_t *)VGA_ADDRESS)[i] = buf[i];
+    }
+    // Curseur visible : on inverse la couleur du caractère courant
     volatile uint8_t *video = (volatile uint8_t *)VGA_ADDRESS;
-    video[idx + 1] ^= 0x70;
-    video[idx] = ' ';
-    move_screen_cursor(col, row);
+    // On récupère le caractère et sa couleur
+    char ch = buf[idx];
+    uint8_t attr = buf[idx + 1];
+    // On affiche le caractère courant mais avec la couleur inversée (fg <-> bg)
+    uint8_t fg = attr & 0x0F;
+    uint8_t bg = (attr & 0xF0) >> 4;
+    video[idx] = ch;
+    video[idx + 1] = (fg << 4) | bg; // Inverse fg/bg pour le curseur
+    static int32_t last_col = -1;
+    static int32_t last_row = -1;
+    if (col != last_col || row != last_row)
+    {
+        move_screen_cursor(col, row);
+        last_col = col;
+        last_row = row;
+    }
 }

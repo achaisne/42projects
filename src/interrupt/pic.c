@@ -31,6 +31,9 @@ void init_pic(uint8_t offset1, uint8_t offset2)
     outb(PIC_SLAVE_DATA, PIC_8086_MODE);
     outb(PIC_MASTER_DATA, PIC_MASK_ALL);
     outb(PIC_SLAVE_DATA, PIC_MASK_ALL);
+
+    // Enable IRQ0 (timer) so periodic refresh can occur
+    pic_enable_irq(0);
 }
 
 /**

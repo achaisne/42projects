@@ -99,7 +99,7 @@ void tty_putc(uint8_t c)
         tty_scroll();
         *row = VGA_HEIGHT - 1;
     }
-    screen_update_buffer(buf, *col, *row);
+    // Le refresh est désormais fait par l'interruption timer
 }
 
 /**
@@ -127,13 +127,13 @@ void tty_backspace()
     }
     else
     {
-        screen_update_buffer(buf, *col, *row);
+        // Le refresh est désormais fait par l'interruption timer
         return;
     }
 
     buf[pos * 2] = ' ';
     buf[pos * 2 + 1] = color;
-    screen_update_buffer(buf, *col, *row);
+    // Le refresh est désormais fait par l'interruption timer
 }
 
 void tty_putstr(const char *str)
@@ -142,7 +142,7 @@ void tty_putstr(const char *str)
     {
         tty_putc(*str++);
     }
-    screen_update_buffer(tty_buffers[active_tty], tty_cursor_col[active_tty], tty_cursor_row[active_tty]);
+    // Le refresh est désormais fait par l'interruption timer
 }
 
 void tty_switch(int32_t n)
@@ -150,7 +150,7 @@ void tty_switch(int32_t n)
     if (n < 0 || n >= NUM_TTYS)
         return;
     active_tty = n;
-    screen_update_buffer(tty_buffers[active_tty], tty_cursor_col[active_tty], tty_cursor_row[active_tty]);
+    // Le refresh est désormais fait par l'interruption timer
 }
 
 void tty_set_color(uint8_t fg, uint8_t bg)
@@ -173,5 +173,13 @@ void tty_clear()
         buf16[j] = pattern;
     tty_cursor_col[active_tty] = 0;
     tty_cursor_row[active_tty] = 0;
-    screen_update_buffer(buf, 0, 0);
+    // Le refresh est désormais fait par l'interruption timer
+}
+
+/**
+ * @brief Refresh the current TTY display from its buffer (called by timer interrupt)
+ */
+void tty_refresh(void)
+{
+    screen_update_buffer(tty_buffers[active_tty], tty_cursor_col[active_tty], tty_cursor_row[active_tty]);
 }

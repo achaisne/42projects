@@ -6,6 +6,7 @@
 #include "keyboard.h"
 #include "shell.h"
 #include "UART.h"
+#include "interrupt/timer.h"
 
 /**
  * @brief Kernel panic handler
@@ -30,8 +31,10 @@ void kernel_panic(const char *msg, bool fatal)
 void kernel_main()
 {
     init_interupt();
+    timer_init(10); // 10 Hz refresh (curseur plus lent)
     keyboard_init();
     tty_init();
     tty_switch(0);
+    tty_refresh();
     shell_run();
 }

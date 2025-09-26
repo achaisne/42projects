@@ -22,7 +22,6 @@
 
 #include "kernel.h"
 
-
 /**
  * @brief Initialize TTYs (virtual screens)
  */
@@ -68,3 +67,8 @@ void tty_set_color(uint8_t fg, uint8_t bg);
  * @brief Clear the current TTY
  */
 void tty_clear();
+
+/**
+ * @brief Refresh the current TTY display from its buffer (called by timer interrupt)
+ */
+void tty_refresh(void);
