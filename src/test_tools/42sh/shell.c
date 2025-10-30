@@ -1,10 +1,10 @@
-// ...existing code...
 #include "input.h"
 #include "driver/keyboard/PS2.h"
-#include "architecture/x86.h"  // Pour generals_regs_t et cpuid
-#include "driver/screen/tty.h" // Pour NUM_TTYS
+#include "architecture/x86.h"
+#include "driver/screen/tty.h"
 #include "lib/printk.h"
-#include "test_tools/memory_allocator_test.h"
+#include "memory/memory_allocator_test.h"
+#include "test_suite.h"
 #include <string.h>
 
 static void interpret(uint8_t *buf);
@@ -35,10 +35,20 @@ void shell_help()
            "  halt               - Power halt the machine\n"
            "  clear              - Clear the screen\n"
            "  cpuid              - Show CPU vendor/family/model/features\n"
-           "  print-kernel-stack - Print the current kernel stack (for debugging purposes)\n"
-           "  print-registers    - Print the current CPU registers (for debugging purposes)\n"
-           "  test-alloc         - Run memory allocator tests (kmalloc/vmalloc)\n"
-           "  layout <name>      - Change keyboard layout (qwerty|azerty|azerty-mac)\n");
+           "  print-kernel-stack - Print the current kernel stack\n"
+           "  print-registers    - Print the current CPU registers\n"
+           "  layout <name>      - Change keyboard layout (qwerty|azerty|azerty-mac)\n"
+           "\n"
+           "Test Commands:\n"
+           "  test-list          - List all available test suites\n"
+           "  test-all           - Run ALL kernel tests\n"
+           "  test-gdt           - Test GDT structure and segmentation\n"
+           "  test-stack         - Test stack integrity and frame chain\n"
+           "  test-memory        - Test physical/virtual memory\n"
+           "  test-alloc         - Test kmalloc/vmalloc allocators\n"
+           "  test-interrupts    - Test IRQ handling and signals\n"
+           "  test-exceptions    - Test CPU exception handling\n"
+           "  test-syscalls      - Test system call infrastructure\n");
 }
 
 /**
@@ -216,6 +226,38 @@ static void interpret(uint8_t *buf)
     else if (!strcmp((const char *)buf, "test-alloc"))
     {
         memory_allocator_test_run();
+    }
+    else if (!strcmp((const char *)buf, "test-list"))
+    {
+        test_list_suites();
+    }
+    else if (!strcmp((const char *)buf, "test-all"))
+    {
+        test_all();
+    }
+    else if (!strcmp((const char *)buf, "test-gdt"))
+    {
+        test_gdt();
+    }
+    else if (!strcmp((const char *)buf, "test-stack"))
+    {
+        test_stack();
+    }
+    else if (!strcmp((const char *)buf, "test-memory"))
+    {
+        run_memory_tests();
+    }
+    else if (!strcmp((const char *)buf, "test-interrupts"))
+    {
+        test_signal_system();
+    }
+    else if (!strcmp((const char *)buf, "test-exceptions"))
+    {
+        test_exceptions();
+    }
+    else if (!strcmp((const char *)buf, "test-syscalls"))
+    {
+        test_syscalls();
     }
     else if (!strncmp((const char *)buf, "layout", 6))
     {

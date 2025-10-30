@@ -9,6 +9,7 @@
 #define PHYS_PAGES (MAX_PHYS_MEM / PAGE_SIZE)
 #define BLOCK_MAGIC 0x4D454D42 ///< "MEMB" magic number for block validation
 #define MIN_ALLOC_SIZE 16      ///< Minimum allocation size (includes header)
+#define MAX_PAGE_TABLES 16     ///< Maximum number of pre-allocated page tables (covers 64 MB)
 
 // Variables globales statiques
 /**
@@ -19,7 +20,7 @@ static uint32_t kernel_heap_end = KERNEL_SPACE_START + (10 * 1024 * 1024); // 10
 static uint32_t kernel_heap_brk = 0;
 static uint32_t vmalloc_brk = 0;
 static PageDirectory kernel_page_directory __attribute__((aligned(PAGE_SIZE)));
-static PageTable kernel_page_tables[PAGE_ENTRIES] __attribute__((aligned(PAGE_SIZE)));
+static PageTable kernel_page_tables[MAX_PAGE_TABLES] __attribute__((aligned(PAGE_SIZE)));
 static uint8_t phys_bitmap[PHYS_PAGES / 8] = {0};
 
 /**
@@ -107,6 +108,8 @@ static MemBlock *find_free_block(MemBlock **head, uint32_t size, uint32_t *heap_
 
     if (*heap_brk + total_size > heap_end)
     {
+        printk("[ERROR] Out of memory: heap_brk=0x%x, total_size=%u, heap_end=0x%x\n", *heap_brk, (uint32_t)total_size,
+               heap_end);
         return NULL; // Out of memory
     }
 
@@ -483,10 +486,15 @@ static void release_phys_page(uint32_t addr)
  */
 void memory_init(void)
 {
-    // Initialize page directory and tables to zero
+    // Initialize page directory to zero
     for (uint32_t i = 0; i < PAGE_ENTRIES; ++i)
     {
         kernel_page_directory.entries[i].value = 0;
+    }
+
+    // Initialize pre-allocated page tables to zero
+    for (uint32_t i = 0; i < MAX_PAGE_TABLES; ++i)
+    {
         for (uint32_t j = 0; j < PAGE_ENTRIES; ++j)
         {
             kernel_page_tables[i].entries[j].value = 0;
@@ -528,6 +536,10 @@ void memory_init(void)
     cr0 |= 0x80000001;
     asm volatile("mov %0, %%cr0" : : "r"(cr0));
 
+    // Flush TLB completely by reloading CR3
+    asm volatile("mov %%cr3, %0" : "=r"(cr0));
+    asm volatile("mov %0, %%cr3" : : "r"(cr0));
+
     printk("[MEMORY] Paging enabled: identity (0x0->0x0) + higher-half (0xC0000000->0x0)\n");
 }
 
@@ -561,9 +573,42 @@ void map_page(uint32_t virt_addr, uint32_t phys_addr, uint32_t flags)
     uint32_t pt_idx = (virt_addr >> 12) & 0x3FF;
     PageDirectory *pd = &kernel_page_directory;
     PageTable *pt;
+
+    // We need to use a mapping from pd_idx to our limited page table array
+    // For identity mapping (0x0-0x2800000): pd_idx = 0-9, use page_table[0-9]
+    // For higher-half (0xC0000000-0xC0600000): pd_idx = 768-773, use page_table[10-15]
+    // With 16 page tables, we can only map 16 * 4MB = 64 MB total
+
+    uint32_t pt_array_idx;
+    if (pd_idx < 10)
+    {
+        // Identity mapping: first 10 PD entries (0-9) -> page_table[0-9]
+        pt_array_idx = pd_idx;
+    }
+    else if (pd_idx >= 768 && pd_idx <= 771)
+    {
+        // Higher-half kernel: PD entries 768-771 (0xC0000000-0xC0C00000) -> page_table[10-13]
+        // This allows mapping up to 4 * 4MB = 16 MB in higher-half
+        pt_array_idx = 10 + (pd_idx - 768);
+        if (pt_array_idx >= MAX_PAGE_TABLES)
+        {
+            kernel_panic("map_page: out of page table slots for higher-half", false);
+            return;
+        }
+    }
+    else
+    {
+        // For vmalloc or other areas, we don't have pre-allocated page tables
+        // This is a limitation of our simple implementation
+        printk("[ERROR] map_page: cannot map pd_idx=%u (virt=0x%x), out of range\n", pd_idx, virt_addr);
+        printk("[ERROR] Only identity (0x0-0x2800000) and higher-half (0xC0000000-0xC0C00000) are supported\n");
+        kernel_panic("map_page: page table index out of range", false);
+        return;
+    }
+
     if (!(pd->entries[pd_idx].value & PAGE_PRESENT))
     {
-        pt = &kernel_page_tables[pd_idx];
+        pt = &kernel_page_tables[pt_array_idx];
         for (uint32_t i = 0; i < PAGE_ENTRIES; ++i)
         {
             pt->entries[i].value = 0;
@@ -572,8 +617,8 @@ void map_page(uint32_t virt_addr, uint32_t phys_addr, uint32_t flags)
     }
     else
     {
-        // Use the statically allocated table (identity mapped in our case)
-        pt = &kernel_page_tables[pd_idx];
+        // Use the previously allocated table
+        pt = &kernel_page_tables[pt_array_idx];
     }
     pt->entries[pt_idx].value = (phys_addr & 0xFFFFF000) | (flags & 0xFFF) | PAGE_PRESENT;
     asm volatile("invlpg (%0)" : : "r"(virt_addr) : "memory");
@@ -592,8 +637,27 @@ void unmap_page(uint32_t virt_addr)
     {
         return;
     }
-    // Use the statically allocated table (identity mapped in our case)
-    PageTable *pt = &kernel_page_tables[pd_idx];
+
+    // Use the same mapping logic as map_page
+    uint32_t pt_array_idx;
+    if (pd_idx < 10)
+    {
+        pt_array_idx = pd_idx;
+    }
+    else if (pd_idx >= 768 && pd_idx <= 771)
+    {
+        pt_array_idx = 10 + (pd_idx - 768);
+        if (pt_array_idx >= MAX_PAGE_TABLES)
+        {
+            return;
+        }
+    }
+    else
+    {
+        return;
+    }
+
+    PageTable *pt = &kernel_page_tables[pt_array_idx];
     pt->entries[pt_idx].value = 0;
     asm volatile("invlpg (%0)" : : "r"(virt_addr) : "memory");
 }
