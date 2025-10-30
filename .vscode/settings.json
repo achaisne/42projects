@@ -9,5 +9,6 @@
     "C_Cpp.clang_format_style": "file",
     "C_Cpp.default.formatting": "clangFormat",
     "editor.defaultFormatter": "xaver.clang-format",
-    "editor.formatOnSave": true
+    "editor.formatOnSave": true,
+    "C_Cpp.default.compilerPath": "gcc"
 }

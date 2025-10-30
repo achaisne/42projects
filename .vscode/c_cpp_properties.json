@@ -5,10 +5,11 @@
             "name": "kernel",
             "compilerPath": "gcc",
             "intelliSenseMode": "linux-gcc-x86",
-            "cStandard": "c11",
+            "cStandard": "c99",
             "includePath": [
                 "${workspaceFolder}/src",
-                "${workspaceFolder}/src/**"
+                "${workspaceFolder}/src/**",
+                "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include"
             ]
         }
     ]
