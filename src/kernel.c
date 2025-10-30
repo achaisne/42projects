@@ -30,7 +30,12 @@ void kernel_panic(const char *msg, bool fatal)
  */
 void kernel_main()
 {
+    // Initialize interrupts BEFORE paging to ensure IDT and handlers are set up
     init_interupt();
+
+    // Now it's safe to enable paging (interrupts can handle page faults if needed)
+    memory_init();
+
     timer_init(10); // 10 Hz refresh (curseur plus lent)
     keyboard_init();
     tty_init();

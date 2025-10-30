@@ -1,8 +1,8 @@
-// Bump allocator for kernel
-#include <stdint.h>
 #include "memory/memory.h"
+#include <stdint.h>
 #include "kernel.h"
 #include "libc.h"
+#include "printk.h"
 
 // Macros locales
 #define MAX_PHYS_MEM (10 * 1024 * 1024) // 10 MB max
@@ -15,9 +15,7 @@
 static uint32_t kernel_heap_start = KERNEL_SPACE_START + (1 << 20);        // After initial mapping
 static uint32_t kernel_heap_end = KERNEL_SPACE_START + (10 * 1024 * 1024); // 10 MB limit
 static uint32_t kernel_heap_brk = 0;
-static uint32_t user_heap_start = 0x100000;
-static uint32_t user_heap_end = USER_SPACE_END;
-static uint32_t user_heap_brk = 0;
+static uint32_t vmalloc_brk = 0;
 static PageDirectory kernel_page_directory __attribute__((aligned(PAGE_SIZE)));
 static PageTable kernel_page_tables[PAGE_ENTRIES] __attribute__((aligned(PAGE_SIZE)));
 static uint8_t phys_bitmap[PHYS_PAGES / 8] = {0};
@@ -51,12 +49,25 @@ void *kmalloc(uint32_t size)
     return ptr;
 }
 
+/**
+ * @brief Free memory allocated by kmalloc
+ * @warning This is a bump allocator: individual deallocation is NOT supported.
+ *          This function exists for API compatibility but does nothing.
+ *          Memory is only reclaimed when the kernel is restarted.
+ * @param ptr Pointer to free (ignored)
+ */
 void kfree(void *ptr)
 {
     // Bump allocator: no real free
     (void)ptr;
 }
 
+/**
+ * @brief Get size of allocated memory
+ * @warning Not supported in bump allocator implementation
+ * @param ptr Pointer to allocated memory
+ * @return Always returns 0 (not supported)
+ */
 uint32_t ksize(void *ptr)
 {
     // Not supported in bump allocator
@@ -64,34 +75,83 @@ uint32_t ksize(void *ptr)
     return 0;
 }
 
+/**
+ * @brief Increment kernel heap break point
+ * @param increment Number of bytes to increment
+ * @return Pointer to the start of the newly allocated region, or NULL on failure
+ * @note Similar to Unix sbrk(): returns the OLD break value before increment
+ */
 void *kbrk(uint32_t increment)
 {
     if (kernel_heap_brk == 0)
+    {
         kernel_heap_brk = kernel_heap_start;
+    }
     if (kernel_heap_brk + increment > kernel_heap_end)
+    {
         return NULL;
+    }
+    void *old_brk = (void *)kernel_heap_brk;
     kernel_heap_brk += increment;
-    return (void *)kernel_heap_brk;
+    return old_brk;
 }
 
+/**
+ * @brief Allocate virtually contiguous kernel memory (physically non-contiguous)
+ * @param size Size in bytes (will be rounded up to page size)
+ * @return Virtual address or NULL on failure
+ * @note Physical pages are allocated on-demand and may be scattered in RAM.
+ */
 void *vmalloc(uint32_t size)
 {
-    if (user_heap_brk == 0)
-        user_heap_brk = user_heap_start;
-    size = ALIGN_UP(size, 8);
-    if (user_heap_brk + size > user_heap_end)
+    if (vmalloc_brk == 0)
+    {
+        vmalloc_brk = VMALLOC_START;
+    }
+
+    size = ALIGN_UP(size, PAGE_SIZE);
+
+    if (vmalloc_brk + size > VMALLOC_END)
+    {
         return NULL;
-    void *ptr = (void *)user_heap_brk;
-    user_heap_brk += size;
-    return ptr;
+    }
+
+    uint32_t virt_start = vmalloc_brk;
+
+    // Map each page to a potentially non-contiguous physical page
+    for (uint32_t offset = 0; offset < size; offset += PAGE_SIZE)
+    {
+        uint32_t phys = alloc_phys_page();
+        if (phys == 0)
+        {
+            // TODO: Rollback mappings on failure
+            return NULL;
+        }
+        map_page(virt_start + offset, phys, PAGE_RW);
+    }
+
+    vmalloc_brk += size;
+    return (void *)virt_start;
 }
 
+/**
+ * @brief Free memory allocated by vmalloc
+ * @warning This is a bump allocator: individual deallocation is NOT supported.
+ *          This function exists for API compatibility but does nothing.
+ * @param ptr Pointer to free (ignored)
+ */
 void vfree(void *ptr)
 {
     // Bump allocator: no real free
     (void)ptr;
 }
 
+/**
+ * @brief Get size of vmalloc'd memory
+ * @warning Not supported in bump allocator implementation
+ * @param ptr Pointer to allocated memory
+ * @return Always returns 0 (not supported)
+ */
 uint32_t vsize(void *ptr)
 {
     // Not supported in bump allocator
@@ -99,14 +159,43 @@ uint32_t vsize(void *ptr)
     return 0;
 }
 
+/**
+ * @brief Increment vmalloc break point
+ * @param increment Number of bytes to increment (will be rounded up to page size)
+ * @return Pointer to the start of the newly allocated region, or NULL on failure
+ * @note Similar to Unix sbrk(): returns the OLD break value before increment
+ */
 void *vbrk(uint32_t increment)
 {
-    if (user_heap_brk == 0)
-        user_heap_brk = user_heap_start;
-    if (user_heap_brk + increment > user_heap_end)
+    if (vmalloc_brk == 0)
+    {
+        vmalloc_brk = VMALLOC_START;
+    }
+
+    increment = ALIGN_UP(increment, PAGE_SIZE);
+
+    if (vmalloc_brk + increment > VMALLOC_END)
+    {
         return NULL;
-    user_heap_brk += increment;
-    return (void *)user_heap_brk;
+    }
+
+    uint32_t virt_start = vmalloc_brk;
+
+    // Map each page to a potentially non-contiguous physical page
+    for (uint32_t offset = 0; offset < increment; offset += PAGE_SIZE)
+    {
+        uint32_t phys = alloc_phys_page();
+        if (phys == 0)
+        {
+            // TODO: Rollback mappings on failure
+            return NULL;
+        }
+        map_page(virt_start + offset, phys, PAGE_RW);
+    }
+
+    void *old_brk = (void *)vmalloc_brk;
+    vmalloc_brk += increment;
+    return old_brk;
 }
 
 /**
@@ -145,23 +234,52 @@ static void release_phys_page(uint32_t addr)
  */
 void memory_init(void)
 {
+    // Initialize page directory and tables to zero
+    for (uint32_t i = 0; i < PAGE_ENTRIES; ++i)
+    {
+        kernel_page_directory.entries[i].value = 0;
+        for (uint32_t j = 0; j < PAGE_ENTRIES; ++j)
+        {
+            kernel_page_tables[i].entries[j].value = 0;
+        }
+    }
+
     // Initialize physical bitmap
     for (uint32_t i = 0; i < sizeof(phys_bitmap); ++i)
     {
         phys_bitmap[i] = 0;
     }
-    // Map kernel space (e.g. 0xC0000000 to 0xC0000000 + 1MB)
-    for (uint32_t addr = KERNEL_SPACE_START; addr < KERNEL_SPACE_START + (1 << 20); addr += PAGE_SIZE)
+
+    // Reserve first 256 pages (1 MB: BIOS, VGA, kernel code/data)
+    for (uint32_t i = 0; i < 256; ++i)
     {
-        uint32_t phys = addr - KERNEL_SPACE_START + 0x100000;
-        map_page(addr, phys, PAGE_RW);
+        uint32_t byte = i / 8;
+        uint8_t bit = 1 << (i % 8);
+        phys_bitmap[byte] |= bit;
     }
+
+    // Identity map first 10 MB (0x0 -> 0x0)
+    // This is needed so the code continues to work immediately after enabling paging
+    for (uint32_t addr = 0; addr < (10 * 1024 * 1024); addr += PAGE_SIZE)
+    {
+        map_page(addr, addr, PAGE_RW);
+    }
+
+    // Higher-half map kernel space (0xC0000000 -> 0x0)
+    // Map 10 MB starting at KERNEL_SPACE_START to physical 0x0
+    for (uint32_t offset = 0; offset < (10 * 1024 * 1024); offset += PAGE_SIZE)
+    {
+        map_page(KERNEL_SPACE_START + offset, offset, PAGE_RW);
+    }
+
     // Enable paging
     asm volatile("mov %0, %%cr3" : : "r"(&kernel_page_directory));
     uint32_t cr0;
     asm volatile("mov %%cr0, %0" : "=r"(cr0));
     cr0 |= 0x80000001;
     asm volatile("mov %0, %%cr0" : : "r"(cr0));
+
+    printk("[MEMORY] Paging enabled: identity (0x0->0x0) + higher-half (0xC0000000->0x0)\n");
 }
 
 /**
@@ -205,7 +323,8 @@ void map_page(uint32_t virt_addr, uint32_t phys_addr, uint32_t flags)
     }
     else
     {
-        pt = (PageTable *)(pd->entries[pd_idx].value & 0xFFFFF000);
+        // Use the statically allocated table (identity mapped in our case)
+        pt = &kernel_page_tables[pd_idx];
     }
     pt->entries[pt_idx].value = (phys_addr & 0xFFFFF000) | (flags & 0xFFF) | PAGE_PRESENT;
     asm volatile("invlpg (%0)" : : "r"(virt_addr) : "memory");
@@ -221,8 +340,11 @@ void unmap_page(uint32_t virt_addr)
     uint32_t pt_idx = (virt_addr >> 12) & 0x3FF;
     PageDirectory *pd = &kernel_page_directory;
     if (!(pd->entries[pd_idx].value & PAGE_PRESENT))
+    {
         return;
-    PageTable *pt = (PageTable *)(pd->entries[pd_idx].value & 0xFFFFF000);
+    }
+    // Use the statically allocated table (identity mapped in our case)
+    PageTable *pt = &kernel_page_tables[pd_idx];
     pt->entries[pt_idx].value = 0;
     asm volatile("invlpg (%0)" : : "r"(virt_addr) : "memory");
 }

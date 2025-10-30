@@ -46,10 +46,11 @@ Ces règles s’appliquent à toute contribution générée par une IA dans ce d
 
 ## 7. Headers et inclusion
 - Toujours protéger les headers avec des "#pragma once".
+- Inclure uniquement les headers nécessaires.
+- Préférer les forward declarations quand c'est possible.
 
-
-## 7.1. Ordre des éléments dans un header `.h`
-Respecter l’ordre suivant pour organiser le contenu d’un fichier header :
+### 7.1. Ordre des éléments dans un header `.h`
+Respecter l'ordre suivant pour organiser le contenu d'un fichier header :
 1. **Protection du header** : `#pragma once` (ou include guard si besoin)
 2. **Includes nécessaires** : inclure uniquement les headers indispensables
 3. **Définitions de macros et constantes globales** : `#define` partagées, avec commentaires
@@ -57,7 +58,7 @@ Respecter l’ordre suivant pour organiser le contenu d’un fichier header :
 5. **Déclarations de fonctions** : prototypes publics, documentés Doxygen
 6. **Variables externes** : uniquement si nécessaire
 
-Exemple :
+Exemple :
 ```c
 #pragma once
 
@@ -65,26 +66,10 @@ Exemple :
 #include "memory.h" // Only if needed
 
 #define PAGE_SIZE 4096  ///< Memory page size
+```
 
-- Le code doit compiler sans warnings avec `-Wall -Wextra -Werror`.
-- Éviter les extensions non standard du C.
-- Privilégier le C99 sauf indication contraire.
-
-
-## 9. Tests et robustesse
-- Toujours valider les entrées utilisateur ou externes.
-
-## 10. Spécificités kernel/OS
-
-/**
- * @brief Initializes the memory manager.
- * @return true on success, false on failure.
- */
-bool memory_init(void);
-
-extern uint32_t kernel_base_addr;
-## 7.2. Ordre des éléments dans un fichier source `.c`
-Respecter l’ordre suivant pour organiser le contenu d’un fichier source :
+### 7.2. Ordre des éléments dans un fichier source `.c`
+Respecter l'ordre suivant pour organiser le contenu d'un fichier source :
 1. **Includes nécessaires** : headers standards et du projet, uniquement ce qui est indispensable
 2. **Macros locales** : macros internes au module, juste après les includes
 3. **Constantes locales** : constantes locales (static const, etc.) propres au module
@@ -95,7 +80,7 @@ Respecter l’ordre suivant pour organiser le contenu d’un fichier source :
    - Fonctions statiques internes (helpers, etc.)
 7. **Commentaires Doxygen** : documenter chaque fonction publique et structure complexe
 
-Exemple :
+Exemple :
 ```c
 #include "memory.h"
 #include <stdint.h>
@@ -120,11 +105,31 @@ static void helper_function(void) {
 	// ...code...
 }
 ```
-```
+
+## 8. Compilation et standards
+- Le code doit compiler sans warnings avec `-Wall -Wextra -Werror`.
+- Éviter les extensions non standard du C.
+- Privilégier le C99 sauf indication contraire.
+
+## 9. Tests et robustesse
+- Toujours valider les entrées utilisateur ou externes.
+
+## 10. Spécificités kernel/OS
+- Ne jamais utiliser de fonctions de la libc standard non autorisées.
+- Respecter les contraintes d'environnement bas niveau (pas d'allocation dynamique si proscrite, pas d'I/O standard, etc).
+
+## 9. Tests et robustesse
+- Toujours valider les entrées utilisateur ou externes.
+
+## 10. Spécificités kernel/OS
+
+
+
 - Ne jamais utiliser de fonctions de la libc standard non autorisées.
 - Respecter les contraintes d’environnement bas niveau (pas d’allocation dynamique si proscrite, pas d’I/O standard, etc).
 
-## 11. Bonnes pratiques pour les #define
+## 11. Bonnes pratiques pour les define
+
 - Les constantes globales (valeurs, flags, tailles, etc.) doivent être placées dans les fichiers header (.h) dédiés à la configuration ou à l’API publique, pour qu’elles soient accessibles partout où nécessaire.
 - Les macros internes à un module (utilisées uniquement dans un fichier source) doivent être placées en haut du fichier source (.c) concerné, juste après les #include.
 - Utiliser des noms explicites en MAJUSCULES_AVEC_UNDERSCORE pour les constantes et macros, comme PAGE_SIZE, KERNEL_SPACE_START.

@@ -1,4 +1,3 @@
-
 #pragma once
 #include <stdint.h>
 #include <stdbool.h>
@@ -15,9 +14,14 @@
 #define KERNEL_SPACE_START 0xC0000000 ///< Start address of kernel space
 
 /**
- * @brief End address of user space (e.g. 0xBFFFFFFF)
+ * @brief Start address of vmalloc area (virtual memory, non-contiguous physical)
  */
-#define USER_SPACE_END 0xBFFFFFFF ///< End address of user space
+#define VMALLOC_START 0xD0000000 ///< Start of kernel vmalloc area
+
+/**
+ * @brief End address of vmalloc area
+ */
+#define VMALLOC_END 0xF0000000 ///< End of kernel vmalloc area
 
 /**
  * @brief Number of entries in a page directory/table
@@ -58,19 +62,72 @@ typedef struct PageDirectory
 } PageDirectory;
 
 /**
- * @brief Physical memory helpers
+ * @brief Physical memory helpers (kernel heap - physically contiguous)
  */
 void *kmalloc(uint32_t size);
+
+/**
+ * @brief Free memory allocated by kmalloc
+ * @warning This is a bump allocator: individual deallocation is NOT supported.
+ *          This function exists for API compatibility but does nothing.
+ *          Memory is only reclaimed when the kernel is restarted.
+ * @param ptr Pointer to free (ignored)
+ */
 void kfree(void *ptr);
+
+/**
+ * @brief Get size of allocated memory
+ * @warning Not supported in bump allocator implementation
+ * @param ptr Pointer to allocated memory
+ * @return Always returns 0 (not supported)
+ */
 uint32_t ksize(void *ptr);
+
+/**
+ * @brief Increment kernel heap break point
+ * @param increment Number of bytes to increment
+ * @return Pointer to the start of the newly allocated region, or NULL on failure
+ * @note Similar to Unix sbrk(): returns the OLD break value before increment
+ */
 void *kbrk(uint32_t increment);
 
 /**
- * @brief Virtual memory helpers
+ * @brief Virtual memory helpers (kernel vmalloc - physically non-contiguous)
+ * @note Use vmalloc() for large kernel allocations where physical contiguity is not required.
+ *       Physical pages may be scattered in RAM but appear contiguous in virtual address space.
+ */
+
+/**
+ * @brief Allocate virtually contiguous kernel memory (physically non-contiguous)
+ * @param size Size in bytes (will be rounded up to page size)
+ * @return Virtual address or NULL on failure
+ * @note Physical pages are allocated on-demand and may be scattered in RAM.
+ *       Cannot be used for DMA operations that require physical contiguity.
  */
 void *vmalloc(uint32_t size);
+
+/**
+ * @brief Free memory allocated by vmalloc
+ * @warning This is a bump allocator: individual deallocation is NOT supported.
+ *          This function exists for API compatibility but does nothing.
+ * @param ptr Pointer to free (ignored)
+ */
 void vfree(void *ptr);
+
+/**
+ * @brief Get size of vmalloc'd memory
+ * @warning Not supported in bump allocator implementation
+ * @param ptr Pointer to allocated memory
+ * @return Always returns 0 (not supported)
+ */
 uint32_t vsize(void *ptr);
+
+/**
+ * @brief Increment vmalloc break point
+ * @param increment Number of bytes to increment (will be rounded up to page size)
+ * @return Pointer to the start of the newly allocated region, or NULL on failure
+ * @note Similar to Unix sbrk(): returns the OLD break value before increment
+ */
 void *vbrk(uint32_t increment);
 
 /**
