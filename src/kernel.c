@@ -7,6 +7,8 @@
 #include "shell.h"
 #include "UART.h"
 #include "interrupt/timer.h"
+#include "process/process.h"
+#include "process/scheduler.h"
 
 // Variables globales statiques
 static stack_frame_t panic_stack_frames[MAX_STACK_FRAMES];
@@ -189,6 +191,10 @@ void kernel_main()
     // Initialize interrupts AFTER paging is enabled
     // IDT, PIC, and exception handlers are now set up
     init_interrupt();
+
+    // Initialize process subsystem and scheduler
+    process_init();
+    scheduler_init();
 
     timer_init(10); // 10 Hz refresh rate
     keyboard_init();

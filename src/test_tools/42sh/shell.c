@@ -5,6 +5,7 @@
 #include "lib/printk.h"
 #include "memory/memory_allocator_test.h"
 #include "test_suite.h"
+#include "process/process_test.h"
 #include <string.h>
 
 static void interpret(uint8_t *buf);
@@ -48,7 +49,8 @@ void shell_help()
            "  test-alloc         - Test kmalloc/vmalloc allocators\n"
            "  test-interrupts    - Test IRQ handling and signals\n"
            "  test-exceptions    - Test CPU exception handling\n"
-           "  test-syscalls      - Test system call infrastructure\n");
+           "  test-syscalls      - Test system call infrastructure\n"
+           "  test-processes     - Test process management and multitasking\n");
 }
 
 /**
@@ -258,6 +260,10 @@ static void interpret(uint8_t *buf)
     else if (!strcmp((const char *)buf, "test-syscalls"))
     {
         test_syscalls();
+    }
+    else if (!strcmp((const char *)buf, "test-processes"))
+    {
+        test_processes();
     }
     else if (!strncmp((const char *)buf, "layout", 6))
     {
