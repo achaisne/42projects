@@ -1,5 +1,6 @@
 // ...existing code...
 #include "input.h"
+#include "driver/keyboard/PS2.h"
 #include "architecture/x86.h"  // Pour generals_regs_t et cpuid
 #include "driver/screen/tty.h" // Pour NUM_TTYS
 #include "lib/printk.h"
@@ -36,7 +37,8 @@ void shell_help()
            "  cpuid              - Show CPU vendor/family/model/features\n"
            "  print-kernel-stack - Print the current kernel stack (for debugging purposes)\n"
            "  print-registers    - Print the current CPU registers (for debugging purposes)\n"
-           "  test-alloc         - Run memory allocator tests (kmalloc/vmalloc)\n");
+           "  test-alloc         - Run memory allocator tests (kmalloc/vmalloc)\n"
+           "  layout <name>      - Change keyboard layout (qwerty|azerty|azerty-mac)\n");
 }
 
 /**
@@ -214,6 +216,35 @@ static void interpret(uint8_t *buf)
     else if (!strcmp((const char *)buf, "test-alloc"))
     {
         memory_allocator_test_run();
+    }
+    else if (!strncmp((const char *)buf, "layout", 6))
+    {
+        /* parse argument after 'layout' */
+        char *arg = (char *)buf + 6;
+        while (*arg == ' ')
+            arg++;
+        if (!strcmp(arg, "qwerty"))
+        {
+            input_flush();
+            ps2_set_layout(LAYOUT_QWERTY);
+            printk("Layout set to QWERTY\n");
+        }
+        else if (!strcmp(arg, "azerty"))
+        {
+            input_flush();
+            ps2_set_layout(LAYOUT_AZERTY);
+            printk("Layout set to AZERTY (PC)\n");
+        }
+        else if (!strcmp(arg, "azerty-mac") || !strcmp(arg, "azerty_mac") || !strcmp(arg, "azerty-mac-fr"))
+        {
+            input_flush();
+            ps2_set_layout(LAYOUT_AZERTY_MAC);
+            printk("Layout set to AZERTY (Mac)\n");
+        }
+        else
+        {
+            printk("Usage: layout qwerty|azerty|azerty-mac\n");
+        }
     }
     else if (buf[0])
     {

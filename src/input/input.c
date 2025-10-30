@@ -4,6 +4,7 @@
 #include "output/output.h"
 #include "UART.h"
 #include "lib/printk.h"
+#include <stddef.h>
 
 /**
  * @brief Read a line from any input source (keyboard, UART, ...).
@@ -112,4 +113,129 @@ bool input_read_line(uint8_t *buf, uint32_t max_len)
         }
     }
     return true;
+}
+
+/**
+ * @brief Read a single character from input (blocking)
+ * @return Character read from keyboard or UART
+ * @note Blocks until a character is available
+ */
+char getchar(void)
+{
+    while (true)
+    {
+        // Check UART first for serial input
+        if (uart_can_read())
+        {
+            return uart_read_char();
+        }
+
+        // Check keyboard
+        if (ps2_can_read())
+        {
+            ps2_key_event_t ev = ps2_read_event();
+            if (ev.ascii != 0)
+            {
+                return ev.ascii;
+            }
+        }
+
+        // Wait for interrupt
+        __asm__ volatile("hlt");
+    }
+}
+
+/**
+ * @brief Write a single character to output
+ * @param c Character to write
+ * @return Character written, or -1 on error
+ */
+int putchar(char c)
+{
+    output_write_char(c);
+    return (unsigned char)c;
+}
+
+/**
+ * @brief Read a line from input (blocking)
+ * @param buf Buffer to store the line (null-terminated)
+ * @param max_len Maximum buffer length (including null terminator)
+ * @return Pointer to buffer on success, NULL on error
+ * @note Handles backspace, echoes characters, stops at newline
+ */
+char *get_line(char *buf, uint32_t max_len)
+{
+    if (buf == NULL || max_len == 0)
+    {
+        return NULL;
+    }
+
+    uint32_t len = 0;
+    buf[0] = '\0';
+
+    while (len < max_len - 1)
+    {
+        char c = getchar();
+
+        // Handle newline (Enter key)
+        if (c == '\n' || c == '\r')
+        {
+            buf[len] = '\0';
+            putchar('\n');
+            break;
+        }
+
+        // Handle backspace
+        if (c == '\b' || c == 0x7F)
+        {
+            if (len > 0)
+            {
+                len--;
+                buf[len] = '\0';
+
+                // Erase character on screen: backspace, space, backspace
+                putchar('\b');
+                putchar(' ');
+                putchar('\b');
+            }
+            continue;
+        }
+
+        // Handle printable characters
+        if (c >= 32 && c < 127)
+        {
+            buf[len++] = c;
+            buf[len] = '\0';
+            putchar(c); // Echo character
+        }
+    }
+
+    return buf;
+}
+
+/**
+ * @brief Check if input is available (non-blocking)
+ * @return true if character is available to read, false otherwise
+ */
+bool input_available(void)
+{
+    return (uart_can_read() || ps2_can_read());
+}
+
+/**
+ * @brief Flush input buffer (discard pending characters)
+ */
+void input_flush(void)
+{
+    // Discard all pending characters from UART
+    while (uart_can_read())
+    {
+        (void)uart_read_char();
+    }
+
+    // Discard all pending characters from keyboard
+    while (ps2_can_read())
+    {
+        (void)ps2_read_event();
+    }
 }

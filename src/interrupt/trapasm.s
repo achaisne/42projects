@@ -6,8 +6,6 @@ global alltraps
 extern interrupt_common_handler
 
 alltraps:
-    ; save ptr vector generated data
-    mov ebx, esp
     ; save context
     pusha
     push ds
@@ -24,8 +22,9 @@ alltraps:
     mov es, ax
     mov fs, ax
     mov gs, ax
-    ; set arg of interrupt_common_handler
-    push ebx
+    ; set arg of interrupt_common_handler (current esp points to full frame)
+    mov eax, esp
+    push eax
     call interrupt_common_handler
     ; restore all
     add esp, 4

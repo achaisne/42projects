@@ -49,6 +49,15 @@ int memcmp(const void *s1, const void *s2, size_t n);
 int strcmp(const char *s1, const char *s2);
 
 /**
+ * @brief Compare two strings up to n characters
+ * @param s1 First string
+ * @param s2 Second string
+ * @param n Maximum number of characters to compare
+ * @return 0 if equal, <0 if s1<s2, >0 if s1>s2
+ */
+int strncmp(const char *s1, const char *s2, size_t n);
+
+/**
  * @brief Get the length of a string (excluding null terminator)
  * @param s String pointer
  * @return Length of the string

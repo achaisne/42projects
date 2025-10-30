@@ -32,23 +32,55 @@ static int shift_pressed = 0;
 static int ctrl_pressed = 0;
 static int alt_pressed = 0;
 static int caps_lock = 0;
+static keyboard_layout_t current_layout = LAYOUT_QWERTY;
 
 static bool key_state[256] = {0};
 
 // Scancode to ASCII table (US QWERTY, partial)
-static const char scancode_ascii[128] = {
+static const char scancode_ascii_qwerty[128] = {
     0,   27,   '1', '2', '3', '4', '5', '6',  '7', '8', '9', '0', '-', '=', '\b', '\t', 'q', 'w', 'e', 'r',  't',
     'y', 'u',  'i', 'o', 'p', '[', ']', '\n', 0,   'a', 's', 'd', 'f', 'g', 'h',  'j',  'k', 'l', ';', '\'', '`',
     0,   '\\', 'z', 'x', 'c', 'v', 'b', 'n',  'm', ',', '.', '/', 0,   0,   0,    ' ',  0,   0,   0,   0,    0,
     0,   0,    0,   0,   0,   0,   0,   0,    0,   0,   0,   0,   0,   0,   0,    0,    0,   0,   0,   0,    0,
     0,   0,    0,   0,   0,   0,   0,   0,    0,   0,   0,   0,   0,   0,   0,    0,    0,   0,   0};
 
-static const char scancode_shift_ascii[128] = {
+static const char scancode_shift_ascii_qwerty[128] = {
     0,   27,  '!', '@', '#', '$', '%', '^',  '&', '*', '(', ')', '_', '+', '\b', '\t', 'Q', 'W', 'E', 'R', 'T',
     'Y', 'U', 'I', 'O', 'P', '{', '}', '\n', 0,   'A', 'S', 'D', 'F', 'G', 'H',  'J',  'K', 'L', ':', '"', '~',
     0,   '|', 'Z', 'X', 'C', 'V', 'B', 'N',  'M', '<', '>', '?', 0,   0,   0,    ' ',  0,   0,   0,   0,   0,
     0,   0,   0,   0,   0,   0,   0,   0,    0,   0,   0,   0,   0,   0,   0,    0,    0,   0,   0,   0,   0,
     0,   0,   0,   0,   0,   0,   0,   0,    0,   0,   0,   0,   0,   0,   0,    0,    0,   0,   0};
+
+// Scancode to ASCII table (French AZERTY, partial)
+static const char scancode_ascii_azerty[128] = {
+    0,   27,  '&', 0xE9, '"', '\'', '(', '-',  0xE8, '_', 0xE7, 0xE0, ')', '=', '\b', '\t', 'a', 'z', 'e', 'r',  't',
+    'y', 'u', 'i', 'o',  'p', '^',  '$', '\n', 0,    'q', 's',  'd',  'f', 'g', 'h',  'j',  'k', 'l', 'm', 0xF9, 0xB2,
+    0,   '*', 'w', 'x',  'c', 'v',  'b', 'n',  ',',  ';', ':',  '!',  0,   0,   0,    ' ',  0,   0,   0,   0,    0,
+    0,   0,   0,   0,    0,   0,    0,   0,    0,    0,   0,    0,    0,   0,   0,    0,    0,   0,   0,   0,    0,
+    0,   0,   0,   0,    0,   0,    0,   0,    0,    0,   0,    0,    0,   0,   0,    0,    0,   0,   0};
+
+static const char scancode_shift_ascii_azerty[128] = {
+    0,   27,   '1', '2', '3', '4',  '5',  '6',  '7', '8', '9', '0',  0xB0, '+', '\b', '\t', 'A', 'Z', 'E', 'R', 'T',
+    'Y', 'U',  'I', 'O', 'P', 0xA8, 0xA3, '\n', 0,   'Q', 'S', 'D',  'F',  'G', 'H',  'J',  'K', 'L', 'M', '%', 0,
+    0,   0xB5, 'W', 'X', 'C', 'V',  'B',  'N',  '?', '.', '/', 0xA7, 0,    0,   0,    ' ',  0,   0,   0,   0,   0,
+    0,   0,    0,   0,   0,   0,    0,    0,    0,   0,   0,   0,    0,    0,   0,    0,    0,   0,   0,   0,   0,
+    0,   0,    0,   0,   0,   0,    0,    0,    0,   0,   0,   0,    0,    0,   0,    0,    0,   0,   0};
+
+// Scancode to ASCII table (French AZERTY MacBook, partial)
+// Mac AZERTY uses @ instead of à, and has some different special chars
+static const char scancode_ascii_azerty_mac[128] = {
+    0,   27,  '&', 0xE9, '"', '\'', '(', 0xA7, '!', 0xE7, 0xE0, ')', '-', '\b', '\b', '\t', 'a', 'z', 'e', 'r',  't',
+    'y', 'u', 'i', 'o',  'p', '^',  '$', '\n', 0,   'q',  's',  'd', 'f', 'g',  'h',  'j',  'k', 'l', 'm', 0xF9, '`',
+    0,   '<', 'w', 'x',  'c', 'v',  'b', 'n',  ',', ';',  ':',  '=', 0,   0,    0,    ' ',  0,   0,   0,   0,    0,
+    0,   0,   0,   0,    0,   0,    0,   0,    0,   0,    0,    0,   0,   0,    0,    0,    0,   0,   0,   0,    0,
+    0,   0,   0,   0,    0,   0,    0,   0,    0,   0,    0,    0,   0,   0,    0,    0,    0,   0,   0};
+
+static const char scancode_shift_ascii_azerty_mac[128] = {
+    0,   27,  '1', '2', '3', '4',  '5', '6',  '7', '8', '9', '0', 0xB0, '_', '\b', '\t', 'A', 'Z', 'E', 'R', 'T',
+    'Y', 'U', 'I', 'O', 'P', 0xA8, '*', '\n', 0,   'Q', 'S', 'D', 'F',  'G', 'H',  'J',  'K', 'L', 'M', '%', '#',
+    0,   '>', 'W', 'X', 'C', 'V',  'B', 'N',  '?', '.', '/', '+', 0,    0,   0,    ' ',  0,   0,   0,   0,   0,
+    0,   0,   0,   0,   0,   0,    0,   0,    0,   0,   0,   0,   0,    0,   0,    0,    0,   0,   0,   0,   0,
+    0,   0,   0,   0,   0,   0,    0,   0,    0,   0,   0,   0,   0,    0,   0,    0,    0,   0,   0};
 
 /**
  * @brief Initialize the PS/2 keyboard driver
@@ -58,14 +90,40 @@ void ps2_init()
     ps2_queue.head = 0;
     ps2_queue.tail = 0;
     for (int i = 0; i < 256; i++)
+    {
         key_state[i] = false;
+    }
     shift_pressed = 0;
     ctrl_pressed = 0;
     alt_pressed = 0;
     caps_lock = 0;
+    current_layout = LAYOUT_QWERTY;
 
     while (inb(PS2_STATUS_PORT) & 0x01)
+    {
         (void)inb(PS2_DATA_PORT);
+    }
+}
+
+/**
+ * @brief Set keyboard layout
+ * @param layout Layout to use (LAYOUT_QWERTY or LAYOUT_AZERTY)
+ */
+void ps2_set_layout(keyboard_layout_t layout)
+{
+    if (layout < LAYOUT_COUNT)
+    {
+        current_layout = layout;
+    }
+}
+
+/**
+ * @brief Get current keyboard layout
+ * @return Current layout
+ */
+keyboard_layout_t ps2_get_layout(void)
+{
+    return current_layout;
 }
 
 /**
@@ -101,23 +159,48 @@ int ps2_can_read()
 static char decode_scancode(unsigned char scancode)
 {
     char c = 0;
+    const char *ascii_table;
+    const char *shift_table;
+
+    // Select appropriate tables based on current layout
+    switch (current_layout)
+    {
+    case LAYOUT_AZERTY:
+        ascii_table = scancode_ascii_azerty;
+        shift_table = scancode_shift_ascii_azerty;
+        break;
+    case LAYOUT_AZERTY_MAC:
+        ascii_table = scancode_ascii_azerty_mac;
+        shift_table = scancode_shift_ascii_azerty_mac;
+        break;
+    case LAYOUT_QWERTY:
+    default:
+        ascii_table = scancode_ascii_qwerty;
+        shift_table = scancode_shift_ascii_qwerty;
+        break;
+    }
+
     if ((scancode >= 0x10 && scancode <= 0x19) || (scancode >= 0x1E && scancode <= 0x26) ||
         (scancode >= 0x2C && scancode <= 0x32))
     {
         int upper = (shift_pressed ^ caps_lock);
-        c = scancode_ascii[scancode];
+        c = ascii_table[scancode];
         if (upper && c >= 'a' && c <= 'z')
+        {
             c = c - 'a' + 'A';
+        }
         else if (!upper && c >= 'A' && c <= 'Z')
+        {
             c = c - 'A' + 'a';
+        }
     }
-    else if (shift_pressed && scancode_shift_ascii[scancode])
+    else if (shift_pressed && shift_table[scancode])
     {
-        c = scancode_shift_ascii[scancode];
+        c = shift_table[scancode];
     }
     else
     {
-        c = scancode_ascii[scancode];
+        c = ascii_table[scancode];
     }
     return c;
 }
