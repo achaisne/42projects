@@ -71,11 +71,6 @@ void run_memory_tests(void)
     }
 
     // Test vmalloc/vfree/vsize/vbrk
-    // NOTE: vmalloc is currently disabled due to limited page table implementation
-    // We only have 16 pre-allocated page tables which cannot cover the vmalloc region
-    printk("[MEMTEST] vmalloc tests SKIPPED (not supported with current page table limit)\n");
-
-    /*
     void *vptr1 = vmalloc(128);
     void *vptr2 = vmalloc(256);
     if (!vptr1 || !vptr2 || vptr1 == vptr2)
@@ -86,18 +81,22 @@ void run_memory_tests(void)
     {
         printk("[MEMTEST] vmalloc OK: %p, %p\n", vptr1, vptr2);
     }
-    vfree(vptr1);
-    vfree(vptr2);
-    uint32_t vsz = vsize(vptr1);
-    if (vsz != 0)
+
+    uint32_t vsz1 = vsize(vptr1);
+    uint32_t vsz2 = vsize(vptr2);
+    if (vsz1 >= 128 && vsz2 >= 256)
     {
-        printk("[MEMTEST] vsize FAILED\n");
+        printk("[MEMTEST] vsize OK (%u and %u)\n", vsz1, vsz2);
     }
     else
     {
-        printk("[MEMTEST] vsize OK\n");
+        printk("[MEMTEST] vsize FAILED\n");
     }
-    void *vbrk_ptr = vbrk(64);
+
+    vfree(vptr1);
+    vfree(vptr2);
+
+    void *vbrk_ptr = vbrk(PAGE_SIZE);
     if (!vbrk_ptr)
     {
         printk("[MEMTEST] vbrk FAILED\n");
@@ -106,7 +105,6 @@ void run_memory_tests(void)
     {
         printk("[MEMTEST] vbrk OK: %p\n", vbrk_ptr);
     }
-    */
 
     // Test mapping/demapping
     // Use an address outside the kernel heap (0xC0100000-0xC0A00000)

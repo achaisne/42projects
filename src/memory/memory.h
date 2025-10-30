@@ -15,13 +15,15 @@
 
 /**
  * @brief Start address of vmalloc area (virtual memory, non-contiguous physical)
+ * @note Placed after kernel heap (which uses 0xC0000000 - 0xC0A00000)
  */
-#define VMALLOC_START 0xD0000000 ///< Start of kernel vmalloc area
+#define VMALLOC_START 0xC0A00000 ///< Start of kernel vmalloc area (after 10 MB kernel heap)
 
 /**
  * @brief End address of vmalloc area
+ * @note Limited by our page table configuration (0xC0C00000 = 12 MB offset)
  */
-#define VMALLOC_END 0xF0000000 ///< End of kernel vmalloc area
+#define VMALLOC_END 0xC0C00000 ///< End of kernel vmalloc area (2 MB available)
 
 /**
  * @brief Number of entries in a page directory/table
