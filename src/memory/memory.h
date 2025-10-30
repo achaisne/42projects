@@ -64,22 +64,29 @@ typedef struct PageDirectory
 /**
  * @brief Physical memory helpers (kernel heap - physically contiguous)
  */
+
+/**
+ * @brief Allocate physically contiguous kernel memory
+ * @param size Size in bytes (will be aligned to 8 bytes)
+ * @return Virtual address or NULL on failure
+ * @note Uses a linked-list allocator with first-fit strategy.
+ *       Memory is physically contiguous, suitable for DMA operations.
+ */
 void *kmalloc(uint32_t size);
 
 /**
  * @brief Free memory allocated by kmalloc
- * @warning This is a bump allocator: individual deallocation is NOT supported.
- *          This function exists for API compatibility but does nothing.
- *          Memory is only reclaimed when the kernel is restarted.
- * @param ptr Pointer to free (ignored)
+ * @param ptr Pointer to free (use NULL-safe)
+ * @note Automatically merges adjacent free blocks to reduce fragmentation.
+ *       Validates pointer integrity using magic number.
  */
 void kfree(void *ptr);
 
 /**
  * @brief Get size of allocated memory
- * @warning Not supported in bump allocator implementation
  * @param ptr Pointer to allocated memory
- * @return Always returns 0 (not supported)
+ * @return Size of the allocated block in bytes, or 0 if invalid pointer
+ * @note Validates pointer integrity before returning size.
  */
 uint32_t ksize(void *ptr);
 
@@ -103,22 +110,24 @@ void *kbrk(uint32_t increment);
  * @return Virtual address or NULL on failure
  * @note Physical pages are allocated on-demand and may be scattered in RAM.
  *       Cannot be used for DMA operations that require physical contiguity.
+ *       Uses a linked-list allocator with first-fit strategy.
  */
 void *vmalloc(uint32_t size);
 
 /**
  * @brief Free memory allocated by vmalloc
- * @warning This is a bump allocator: individual deallocation is NOT supported.
- *          This function exists for API compatibility but does nothing.
- * @param ptr Pointer to free (ignored)
+ * @param ptr Pointer to free (use NULL-safe)
+ * @note Automatically merges adjacent free blocks to reduce fragmentation.
+ *       Validates pointer integrity using magic number.
+ *       Physical pages remain mapped for simplicity (could be optimized).
  */
 void vfree(void *ptr);
 
 /**
  * @brief Get size of vmalloc'd memory
- * @warning Not supported in bump allocator implementation
  * @param ptr Pointer to allocated memory
- * @return Always returns 0 (not supported)
+ * @return Size of the allocated block in bytes, or 0 if invalid pointer
+ * @note Validates pointer integrity before returning size.
  */
 uint32_t vsize(void *ptr);
 

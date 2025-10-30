@@ -1,6 +1,6 @@
 #include <stdarg.h>
 #include "printk.h"
-#include "tty.h"
+#include "driver/screen/tty.h"
 #include "UART.h"
 
 static void print_char(uint8_t c)

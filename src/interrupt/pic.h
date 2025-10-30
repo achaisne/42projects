@@ -18,7 +18,7 @@ void pic_send_eoi(uint8_t irq);
  * @brief Disable a specific IRQ line
  * @param irq Interrupt request number
  */
-void pic_desable_irq(uint8_t irq);
+void pic_disable_irq(uint8_t irq);
 
 /**
  * @brief Enable a specific IRQ line

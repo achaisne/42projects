@@ -3,6 +3,7 @@
 #include "architecture/x86.h"  // Pour generals_regs_t et cpuid
 #include "driver/screen/tty.h" // Pour NUM_TTYS
 #include "lib/printk.h"
+#include "test_tools/memory_allocator_test.h"
 #include <string.h>
 
 static void interpret(uint8_t *buf);
@@ -34,7 +35,8 @@ void shell_help()
            "  clear              - Clear the screen\n"
            "  cpuid              - Show CPU vendor/family/model/features\n"
            "  print-kernel-stack - Print the current kernel stack (for debugging purposes)\n"
-           "  print-registers    - Print the current CPU registers (for debugging purposes)\n");
+           "  print-registers    - Print the current CPU registers (for debugging purposes)\n"
+           "  test-alloc         - Run memory allocator tests (kmalloc/vmalloc)\n");
 }
 
 /**
@@ -208,6 +210,10 @@ static void interpret(uint8_t *buf)
     else if (!strcmp((const char *)buf, "print-registers"))
     {
         shell_print_registers();
+    }
+    else if (!strcmp((const char *)buf, "test-alloc"))
+    {
+        memory_allocator_test_run();
     }
     else if (buf[0])
     {

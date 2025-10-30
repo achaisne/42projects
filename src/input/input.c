@@ -1,6 +1,6 @@
 #include "input.h"
 #include "keyboard.h"
-#include "tty.h"
+#include "driver/screen/tty.h"
 #include "output/output.h"
 #include "UART.h"
 #include "lib/printk.h"
@@ -14,7 +14,7 @@
  */
 bool input_read_line(uint8_t *buf, uint32_t max_len)
 {
-    unsigned int len = 0;
+    uint32_t len = 0;
     enum
     {
         NONE,

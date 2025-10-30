@@ -95,7 +95,7 @@ void init_idt()
 {
     static idt_entry_t idt[IDT_VECTOR_COUNT];
     memset(idt, 0, sizeof(idt));
-    for (unsigned int i = 0; i < IDT_VECTOR_COUNT; i++)
+    for (uint32_t i = 0; i < IDT_VECTOR_COUNT; i++)
         handlers[i] = 0;
     for (size_t i = 0; i < IDT_VECTOR_COUNT; i++)
     {

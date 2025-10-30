@@ -7,6 +7,8 @@
 // Macros locales
 #define MAX_PHYS_MEM (10 * 1024 * 1024) // 10 MB max
 #define PHYS_PAGES (MAX_PHYS_MEM / PAGE_SIZE)
+#define BLOCK_MAGIC 0x4D454D42 ///< "MEMB" magic number for block validation
+#define MIN_ALLOC_SIZE 16      ///< Minimum allocation size (includes header)
 
 // Variables globales statiques
 /**
@@ -20,6 +22,21 @@ static PageDirectory kernel_page_directory __attribute__((aligned(PAGE_SIZE)));
 static PageTable kernel_page_tables[PAGE_ENTRIES] __attribute__((aligned(PAGE_SIZE)));
 static uint8_t phys_bitmap[PHYS_PAGES / 8] = {0};
 
+/**
+ * @brief Memory block header structure for linked-list allocator
+ */
+typedef struct MemBlock
+{
+    uint32_t magic;        ///< Magic number for validation (0x4D454D42 = "MEMB")
+    uint32_t size;         ///< Size of the block (excluding header)
+    bool is_free;          ///< true if block is free, false if allocated
+    struct MemBlock *next; ///< Pointer to next block in the list
+    struct MemBlock *prev; ///< Pointer to previous block in the list
+} MemBlock;
+
+static MemBlock *kmalloc_head = NULL; ///< Head of kmalloc free list
+static MemBlock *vmalloc_head = NULL; ///< Head of vmalloc free list
+
 // Prototypes statiques
 /**
  * @brief Find and allocate a free physical memory page.
@@ -31,48 +48,242 @@ static uint32_t find_free_phys_page(void);
  * @param addr Physical address to release.
  */
 static void release_phys_page(uint32_t addr);
+/**
+ * @brief Find or create a memory block for allocation (first-fit strategy)
+ * @param head Pointer to the head of the block list
+ * @param size Requested size in bytes
+ * @param heap_brk Pointer to the current heap break
+ * @param heap_end End of the heap region
+ * @param is_vmalloc true if allocating in vmalloc area, false for kmalloc
+ * @return Pointer to the allocated block, or NULL on failure
+ */
+static MemBlock *find_free_block(MemBlock **head, uint32_t size, uint32_t *heap_brk, uint32_t heap_end,
+                                 bool is_vmalloc);
+/**
+ * @brief Split a block if it's large enough to hold the requested size plus another block
+ * @param block Block to potentially split
+ * @param size Requested size (excluding header)
+ */
+static void split_block(MemBlock *block, uint32_t size);
+/**
+ * @brief Merge adjacent free blocks to reduce fragmentation
+ * @param block Block to start merging from
+ */
+static void merge_free_blocks(MemBlock *block);
 
 /**
- * @brief Allocate memory in kernel space (bump allocator)
+ * @brief Find or create a memory block for allocation (first-fit strategy)
+ * @param head Pointer to the head of the block list
+ * @param size Requested size in bytes
+ * @param heap_brk Pointer to the current heap break
+ * @param heap_end End of the heap region
+ * @param is_vmalloc true if allocating in vmalloc area, false for kmalloc
+ * @return Pointer to the allocated block, or NULL on failure
+ */
+static MemBlock *find_free_block(MemBlock **head, uint32_t size, uint32_t *heap_brk, uint32_t heap_end, bool is_vmalloc)
+{
+    MemBlock *current = *head;
+
+    // First-fit: search for a free block large enough
+    while (current != NULL)
+    {
+        if (current->is_free && current->size >= size)
+        {
+            current->is_free = false;
+            split_block(current, size);
+            return current;
+        }
+        current = current->next;
+    }
+
+    // No suitable free block found, allocate new memory from heap
+    size_t total_size = sizeof(MemBlock) + size;
+    total_size = ALIGN_UP(total_size, 8);
+
+    if (*heap_brk == 0)
+    {
+        *heap_brk = (is_vmalloc ? VMALLOC_START : kernel_heap_start);
+    }
+
+    if (*heap_brk + total_size > heap_end)
+    {
+        return NULL; // Out of memory
+    }
+
+    // For vmalloc, map physical pages as needed
+    if (is_vmalloc)
+    {
+        uint32_t pages_needed = ALIGN_UP(total_size, PAGE_SIZE) / PAGE_SIZE;
+        for (uint32_t i = 0; i < pages_needed; i++)
+        {
+            uint32_t virt_addr = *heap_brk + (i * PAGE_SIZE);
+            uint32_t phys_addr = alloc_phys_page();
+            if (phys_addr == 0)
+            {
+                return NULL; // Out of physical memory
+            }
+            map_page(virt_addr, phys_addr, PAGE_RW);
+        }
+    }
+
+    MemBlock *new_block = (MemBlock *)(*heap_brk);
+    new_block->magic = BLOCK_MAGIC;
+    new_block->size = size;
+    new_block->is_free = false;
+    new_block->next = NULL;
+    new_block->prev = NULL;
+
+    *heap_brk += total_size;
+
+    // Insert at head of list
+    if (*head != NULL)
+    {
+        new_block->next = *head;
+        (*head)->prev = new_block;
+    }
+    *head = new_block;
+
+    return new_block;
+}
+
+/**
+ * @brief Split a block if it's large enough to hold the requested size plus another block
+ * @param block Block to potentially split
+ * @param size Requested size (excluding header)
+ */
+static void split_block(MemBlock *block, uint32_t size)
+{
+    if (block->size >= size + sizeof(MemBlock) + MIN_ALLOC_SIZE)
+    {
+        // Create new free block from remaining space
+        MemBlock *new_block = (MemBlock *)((uint8_t *)block + sizeof(MemBlock) + size);
+        new_block->magic = BLOCK_MAGIC;
+        new_block->size = block->size - size - sizeof(MemBlock);
+        new_block->is_free = true;
+        new_block->next = block->next;
+        new_block->prev = block;
+
+        if (block->next != NULL)
+        {
+            block->next->prev = new_block;
+        }
+
+        block->next = new_block;
+        block->size = size;
+    }
+}
+
+/**
+ * @brief Merge adjacent free blocks to reduce fragmentation
+ * @param block Block to start merging from
+ */
+static void merge_free_blocks(MemBlock *block)
+{
+    if (block == NULL || !block->is_free)
+    {
+        return;
+    }
+
+    // Merge with next block if it's free
+    while (block->next != NULL && block->next->is_free)
+    {
+        MemBlock *next = block->next;
+        block->size += sizeof(MemBlock) + next->size;
+        block->next = next->next;
+        if (next->next != NULL)
+        {
+            next->next->prev = block;
+        }
+    }
+
+    // Merge with previous block if it's free
+    if (block->prev != NULL && block->prev->is_free)
+    {
+        merge_free_blocks(block->prev);
+    }
+}
+
+/**
+ * @brief Allocate memory in kernel space (linked-list allocator)
  * @param size Size in bytes
  * @return Pointer to allocated memory or NULL
  */
 void *kmalloc(uint32_t size)
 {
-    if (kernel_heap_brk == 0)
-        kernel_heap_brk = kernel_heap_start;
-    size = ALIGN_UP(size, 8);
-    if (kernel_heap_brk + size > kernel_heap_end)
+    if (size == 0)
+    {
         return NULL;
-    void *ptr = (void *)kernel_heap_brk;
-    kernel_heap_brk += size;
-    return ptr;
+    }
+
+    size = ALIGN_UP(size, 8);
+
+    MemBlock *block = find_free_block(&kmalloc_head, size, &kernel_heap_brk, kernel_heap_end, false);
+    if (block == NULL)
+    {
+        return NULL;
+    }
+
+    // Return pointer to memory area after the header
+    return (void *)((uint8_t *)block + sizeof(MemBlock));
 }
 
 /**
  * @brief Free memory allocated by kmalloc
- * @warning This is a bump allocator: individual deallocation is NOT supported.
- *          This function exists for API compatibility but does nothing.
- *          Memory is only reclaimed when the kernel is restarted.
- * @param ptr Pointer to free (ignored)
+ * @param ptr Pointer to free
  */
 void kfree(void *ptr)
 {
-    // Bump allocator: no real free
-    (void)ptr;
+    if (ptr == NULL)
+    {
+        return;
+    }
+
+    // Get block header (stored before the user pointer)
+    MemBlock *block = (MemBlock *)((uint8_t *)ptr - sizeof(MemBlock));
+
+    // Validate magic number
+    if (block->magic != BLOCK_MAGIC)
+    {
+        kernel_panic("kfree: invalid pointer or corrupted block header", false);
+        return;
+    }
+
+    if (block->is_free)
+    {
+        kernel_panic("kfree: double free detected", false);
+        return;
+    }
+
+    // Mark block as free
+    block->is_free = true;
+
+    // Merge with adjacent free blocks to reduce fragmentation
+    merge_free_blocks(block);
 }
 
 /**
  * @brief Get size of allocated memory
- * @warning Not supported in bump allocator implementation
  * @param ptr Pointer to allocated memory
- * @return Always returns 0 (not supported)
+ * @return Size of the allocated block in bytes, or 0 if invalid
  */
 uint32_t ksize(void *ptr)
 {
-    // Not supported in bump allocator
-    (void)ptr;
-    return 0;
+    if (ptr == NULL)
+    {
+        return 0;
+    }
+
+    // Get block header
+    MemBlock *block = (MemBlock *)((uint8_t *)ptr - sizeof(MemBlock));
+
+    // Validate magic number
+    if (block->magic != BLOCK_MAGIC)
+    {
+        kernel_panic("ksize: invalid pointer or corrupted block header", false);
+        return 0;
+    }
+
+    return block->size;
 }
 
 /**
@@ -83,14 +294,23 @@ uint32_t ksize(void *ptr)
  */
 void *kbrk(uint32_t increment)
 {
+    if (increment == 0)
+    {
+        return (void *)kernel_heap_brk;
+    }
+
     if (kernel_heap_brk == 0)
     {
         kernel_heap_brk = kernel_heap_start;
     }
+
+    increment = ALIGN_UP(increment, 8);
+
     if (kernel_heap_brk + increment > kernel_heap_end)
     {
         return NULL;
     }
+
     void *old_brk = (void *)kernel_heap_brk;
     kernel_heap_brk += increment;
     return old_brk;
@@ -104,59 +324,83 @@ void *kbrk(uint32_t increment)
  */
 void *vmalloc(uint32_t size)
 {
-    if (vmalloc_brk == 0)
-    {
-        vmalloc_brk = VMALLOC_START;
-    }
-
-    size = ALIGN_UP(size, PAGE_SIZE);
-
-    if (vmalloc_brk + size > VMALLOC_END)
+    if (size == 0)
     {
         return NULL;
     }
 
-    uint32_t virt_start = vmalloc_brk;
+    size = ALIGN_UP(size, PAGE_SIZE);
 
-    // Map each page to a potentially non-contiguous physical page
-    for (uint32_t offset = 0; offset < size; offset += PAGE_SIZE)
+    MemBlock *block = find_free_block(&vmalloc_head, size, &vmalloc_brk, VMALLOC_END, true);
+    if (block == NULL)
     {
-        uint32_t phys = alloc_phys_page();
-        if (phys == 0)
-        {
-            // TODO: Rollback mappings on failure
-            return NULL;
-        }
-        map_page(virt_start + offset, phys, PAGE_RW);
+        return NULL;
     }
 
-    vmalloc_brk += size;
-    return (void *)virt_start;
+    // Return pointer to memory area after the header
+    return (void *)((uint8_t *)block + sizeof(MemBlock));
 }
 
 /**
  * @brief Free memory allocated by vmalloc
- * @warning This is a bump allocator: individual deallocation is NOT supported.
- *          This function exists for API compatibility but does nothing.
- * @param ptr Pointer to free (ignored)
+ * @param ptr Pointer to free
  */
 void vfree(void *ptr)
 {
-    // Bump allocator: no real free
-    (void)ptr;
+    if (ptr == NULL)
+    {
+        return;
+    }
+
+    // Get block header (stored before the user pointer)
+    MemBlock *block = (MemBlock *)((uint8_t *)ptr - sizeof(MemBlock));
+
+    // Validate magic number
+    if (block->magic != BLOCK_MAGIC)
+    {
+        kernel_panic("vfree: invalid pointer or corrupted block header", false);
+        return;
+    }
+
+    if (block->is_free)
+    {
+        kernel_panic("vfree: double free detected", false);
+        return;
+    }
+
+    // Mark block as free
+    block->is_free = true;
+
+    // Note: We don't unmap pages here for simplicity
+    // In a production kernel, you would unmap and free physical pages
+
+    // Merge with adjacent free blocks to reduce fragmentation
+    merge_free_blocks(block);
 }
 
 /**
  * @brief Get size of vmalloc'd memory
- * @warning Not supported in bump allocator implementation
  * @param ptr Pointer to allocated memory
- * @return Always returns 0 (not supported)
+ * @return Size of the allocated block in bytes, or 0 if invalid
  */
 uint32_t vsize(void *ptr)
 {
-    // Not supported in bump allocator
-    (void)ptr;
-    return 0;
+    if (ptr == NULL)
+    {
+        return 0;
+    }
+
+    // Get block header
+    MemBlock *block = (MemBlock *)((uint8_t *)ptr - sizeof(MemBlock));
+
+    // Validate magic number
+    if (block->magic != BLOCK_MAGIC)
+    {
+        kernel_panic("vsize: invalid pointer or corrupted block header", false);
+        return 0;
+    }
+
+    return block->size;
 }
 
 /**
@@ -167,6 +411,11 @@ uint32_t vsize(void *ptr)
  */
 void *vbrk(uint32_t increment)
 {
+    if (increment == 0)
+    {
+        return (void *)vmalloc_brk;
+    }
+
     if (vmalloc_brk == 0)
     {
         vmalloc_brk = VMALLOC_START;
@@ -315,7 +564,7 @@ void map_page(uint32_t virt_addr, uint32_t phys_addr, uint32_t flags)
     if (!(pd->entries[pd_idx].value & PAGE_PRESENT))
     {
         pt = &kernel_page_tables[pd_idx];
-        for (int i = 0; i < PAGE_ENTRIES; ++i)
+        for (uint32_t i = 0; i < PAGE_ENTRIES; ++i)
         {
             pt->entries[i].value = 0;
         }

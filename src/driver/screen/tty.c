@@ -1,5 +1,5 @@
-#include "screen.h"
-#include "tty.h"
+#include "driver/screen/screen.h"
+#include "driver/screen/tty.h"
 #include "kernel.h"
 
 /**

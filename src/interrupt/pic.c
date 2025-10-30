@@ -2,22 +2,22 @@
 #include "kernel.h"
 #include "vectors_references.h"
 
-#define PIC_MASTER_COMMAND 0x20                  // master pic port
-#define PIC_MASTER_DATA (PIC_MASTER_COMMAND + 1) // master pic port data
-#define PIC_SLAVE_COMMAND 0xA0                   // slave pic port
-#define PIC_SLAVE_DATA (PIC_SLAVE_COMMAND + 1)   // slave pic port data
-#define PIC_EOI 0x20                             // End Of Interrupt code
-#define PIC_WRITE_4BYTE 0x01                     // I’m going to send you a 4th setup byte later
-#define PIC_INIT 0x10                            // enter initialization mode
-#define PIC_MASTER_SLAVE_CONNECT 0x04            // Bit 2 is 1 → “I (the master) have a slave connected on my IR2 pin.”
-#define PIC_SLAVE_MASTER_CONNECT 0x02            // Value 2 → “I (the slave) am connected to the master’s line 2.”
-#define PIC_8086_MODE 0x01 // “Use 8086/88 mode,” which is the standard PC way of delivering interrupts.
-#define PIC_MASK_ALL 0xFF  // mask all interupt
+#define PIC_MASTER_COMMAND 0x20                  ///< Master PIC command port
+#define PIC_MASTER_DATA (PIC_MASTER_COMMAND + 1) ///< Master PIC data port
+#define PIC_SLAVE_COMMAND 0xA0                   ///< Slave PIC command port
+#define PIC_SLAVE_DATA (PIC_SLAVE_COMMAND + 1)   ///< Slave PIC data port
+#define PIC_EOI 0x20                             ///< End Of Interrupt code
+#define PIC_WRITE_4BYTE 0x01                     ///< Send 4th setup byte later
+#define PIC_INIT 0x10                            ///< Enter initialization mode
+#define PIC_MASTER_SLAVE_CONNECT 0x04            ///< Master has slave on IR2
+#define PIC_SLAVE_MASTER_CONNECT 0x02            ///< Slave connected to master line 2
+#define PIC_8086_MODE 0x01                       ///< Use 8086/88 mode for interrupts
+#define PIC_MASK_ALL 0xFF                        ///< Mask all interrupts
 
 /**
- * @brief Initialise Programmable Interrupt Controller
- * @param offset1 the vector offset for master (should be 8 aligned : %8 == 0)
- * @param offset2 the vector offset for slave (should be 8 aligned : %8 == 0)
+ * @brief Initialize Programmable Interrupt Controller
+ * @param offset1 Vector offset for master PIC (should be 8-aligned: %8 == 0)
+ * @param offset2 Vector offset for slave PIC (should be 8-aligned: %8 == 0)
  */
 void init_pic(uint8_t offset1, uint8_t offset2)
 {
@@ -37,7 +37,9 @@ void init_pic(uint8_t offset1, uint8_t offset2)
 }
 
 /**
- * @return the irq corresponding to a vector
+ * @brief Convert vector number to IRQ number
+ * @param vector Interrupt vector number
+ * @return IRQ number corresponding to the vector
  */
 static inline uint8_t vector_to_irq(uint8_t vector)
 {
@@ -64,8 +66,9 @@ void pic_send_eoi(uint8_t irq)
 }
 
 /**
- * @param irq interupt request num
- * @return the pic data port the irq come from
+ * @brief Get the PIC data port for a given IRQ
+ * @param irq Interrupt request number
+ * @return PIC data port address (master or slave)
  */
 static inline uint16_t get_pic_data_port(uint8_t irq)
 {
@@ -76,7 +79,7 @@ static inline uint16_t get_pic_data_port(uint8_t irq)
  * @brief Disable a specific IRQ line
  * @param irq Interrupt request number
  */
-void pic_desable_irq(uint8_t irq)
+void pic_disable_irq(uint8_t irq)
 {
     uint16_t port = get_pic_data_port(irq);
     uint8_t value = inb(port);

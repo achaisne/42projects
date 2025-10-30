@@ -1,7 +1,7 @@
 #include <stddef.h>
 #include "kernel.h"
 #include "memory/memory.h"
-#include "tty.h"
+#include "driver/screen/tty.h"
 #include "printk.h"
 #include "keyboard.h"
 #include "shell.h"
@@ -30,13 +30,15 @@ void kernel_panic(const char *msg, bool fatal)
  */
 void kernel_main()
 {
-    // Initialize interrupts BEFORE paging to ensure IDT and handlers are set up
-    init_interupt();
-
-    // Now it's safe to enable paging (interrupts can handle page faults if needed)
+    // Initialize memory and paging FIRST (before enabling interrupts)
+    // This ensures page tables are ready if an interrupt triggers a page fault
     memory_init();
 
-    timer_init(10); // 10 Hz refresh (curseur plus lent)
+    // Initialize interrupts AFTER paging is enabled
+    // IDT, PIC, and exception handlers are now set up
+    init_interrupt();
+
+    timer_init(10); // 10 Hz refresh rate
     keyboard_init();
     tty_init();
     tty_switch(0);
