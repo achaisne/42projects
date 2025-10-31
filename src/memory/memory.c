@@ -5,7 +5,7 @@
 #include "printk.h"
 
 // Macros locales
-#define MAX_PHYS_MEM (10 * 1024 * 1024) // 10 MB max
+#define MAX_PHYS_MEM (64 * 1024 * 1024) // 64 MB max
 #define PHYS_PAGES (MAX_PHYS_MEM / PAGE_SIZE)
 #define BLOCK_MAGIC 0x4D454D42 ///< "MEMB" magic number for block validation
 #define MIN_ALLOC_SIZE 16      ///< Minimum allocation size (includes header)
@@ -37,6 +37,7 @@ typedef struct MemBlock
 
 static MemBlock *kmalloc_head = NULL; ///< Head of kmalloc free list
 static MemBlock *vmalloc_head = NULL; ///< Head of vmalloc free list
+static uint32_t vmalloc_count = 0;    ///< Debug: count vmalloc calls
 
 // Prototypes statiques
 /**
@@ -88,10 +89,19 @@ static MemBlock *find_free_block(MemBlock **head, uint32_t size, uint32_t *heap_
     // First-fit: search for a free block large enough
     while (current != NULL)
     {
+        if (is_vmalloc)
+        {
+            printk("[vmalloc] inspect block=0x%x free=%d size=%u need=%u next=0x%x\n", (uint32_t)current,
+                   current->is_free, current->size, size, (uint32_t)current->next);
+        }
         if (current->is_free && current->size >= size)
         {
             current->is_free = false;
-            split_block(current, size);
+            // Only split for kmalloc (fine-grained), not for vmalloc (page-aligned)
+            if (!is_vmalloc)
+            {
+                split_block(current, size);
+            }
             return current;
         }
         current = current->next;
@@ -99,7 +109,7 @@ static MemBlock *find_free_block(MemBlock **head, uint32_t size, uint32_t *heap_
 
     // No suitable free block found, allocate new memory from heap
     size_t total_size = sizeof(MemBlock) + size;
-    total_size = ALIGN_UP(total_size, 8);
+    total_size = ALIGN_UP(total_size, (is_vmalloc ? PAGE_SIZE : 8));
 
     if (*heap_brk == 0)
     {
@@ -117,20 +127,25 @@ static MemBlock *find_free_block(MemBlock **head, uint32_t size, uint32_t *heap_
     if (is_vmalloc)
     {
         uint32_t pages_needed = ALIGN_UP(total_size, PAGE_SIZE) / PAGE_SIZE;
+        printk("[vmalloc] new block at 0x%x, total_size=%u, pages=%u\n", *heap_brk, (uint32_t)total_size, pages_needed);
         for (uint32_t i = 0; i < pages_needed; i++)
         {
             uint32_t virt_addr = *heap_brk + (i * PAGE_SIZE);
             uint32_t phys_addr = alloc_phys_page();
             if (phys_addr == 0)
             {
+                printk("[ERROR] vmalloc: out of physical pages (needed %u pages)\n", pages_needed);
                 return NULL; // Out of physical memory
             }
             map_page(virt_addr, phys_addr, PAGE_RW);
+            printk("[vmalloc] mapped virt=0x%x -> phys=0x%x\n", virt_addr, phys_addr);
         }
     }
 
     MemBlock *new_block = (MemBlock *)(*heap_brk);
     new_block->magic = BLOCK_MAGIC;
+    // For vmalloc: store the requested aligned size (not total_size - header)
+    // For kmalloc: store the actual usable size
     new_block->size = size;
     new_block->is_free = false;
     new_block->next = NULL;
@@ -145,6 +160,12 @@ static MemBlock *find_free_block(MemBlock **head, uint32_t size, uint32_t *heap_
         (*head)->prev = new_block;
     }
     *head = new_block;
+
+    if (is_vmalloc)
+    {
+        printk("[vmalloc] inserted block=0x%x size=%u head=0x%x next=0x%x prev=0x%x\n", (uint32_t)new_block,
+               new_block->size, (uint32_t)(*head), (uint32_t)new_block->next, (uint32_t)new_block->prev);
+    }
 
     return new_block;
 }
@@ -327,6 +348,8 @@ void *kbrk(uint32_t increment)
  */
 void *vmalloc(uint32_t size)
 {
+    vmalloc_count++;
+
     if (size == 0)
     {
         return NULL;
@@ -334,14 +357,28 @@ void *vmalloc(uint32_t size)
 
     size = ALIGN_UP(size, PAGE_SIZE);
 
+    if (vmalloc_head != NULL)
+    {
+        printk("[vmalloc] head state: addr=0x%x magic=0x%x free=%d size=%u next=0x%x prev=0x%x\n",
+               (uint32_t)vmalloc_head, vmalloc_head->magic, vmalloc_head->is_free, vmalloc_head->size,
+               (uint32_t)vmalloc_head->next, (uint32_t)vmalloc_head->prev);
+    }
+
+    printk("[vmalloc] request #%u size=%u head=0x%x brk=0x%x\n", vmalloc_count, size, (uint32_t)vmalloc_head,
+           vmalloc_brk);
+
     MemBlock *block = find_free_block(&vmalloc_head, size, &vmalloc_brk, VMALLOC_END, true);
     if (block == NULL)
     {
         return NULL;
     }
 
-    // Return pointer to memory area after the header
-    return (void *)((uint8_t *)block + sizeof(MemBlock));
+    void *result = (void *)((uint8_t *)block + sizeof(MemBlock));
+    printk("[vmalloc] -> block=0x%x is_free=%d size=%u next=0x%x prev=0x%x result=0x%x head_now=0x%x brk_now=0x%x\n",
+           (uint32_t)block, block->is_free, block->size, (uint32_t)block->next, (uint32_t)block->prev, (uint32_t)result,
+           (uint32_t)vmalloc_head, vmalloc_brk);
+
+    return result;
 }
 
 /**
@@ -507,8 +544,10 @@ void memory_init(void)
         phys_bitmap[i] = 0;
     }
 
-    // Reserve first 256 pages (1 MB: BIOS, VGA, kernel code/data)
-    for (uint32_t i = 0; i < 256; ++i)
+    // Reserve physical pages occupied by the kernel + kernel heap (0 -> kernel_heap_end)
+    uint32_t reserved_bytes = kernel_heap_end - KERNEL_SPACE_START;
+    uint32_t reserved_pages = ALIGN_UP(reserved_bytes, PAGE_SIZE) / PAGE_SIZE;
+    for (uint32_t i = 0; i < reserved_pages; ++i)
     {
         uint32_t byte = i / 8;
         uint8_t bit = 1 << (i % 8);
@@ -613,12 +652,16 @@ void map_page(uint32_t virt_addr, uint32_t phys_addr, uint32_t flags)
         {
             pt->entries[i].value = 0;
         }
-        pd->entries[pd_idx].value = ((uint32_t)pt & 0xFFFFF000) | PAGE_PRESENT | PAGE_RW;
+        // Convert virtual address to physical address for page directory entry
+        uint32_t pt_phys = ((uint32_t)pt >= KERNEL_SPACE_START) ? ((uint32_t)pt - KERNEL_SPACE_START) : (uint32_t)pt;
+        pd->entries[pd_idx].value = (pt_phys & 0xFFFFF000) | PAGE_PRESENT | PAGE_RW;
     }
     else
     {
-        // Use the previously allocated table
-        pt = &kernel_page_tables[pt_array_idx];
+        // Get physical address from page directory entry
+        // Use identity mapping to access it (physical address 0x0-0xA00000 is mapped to 0x0-0xA00000)
+        uint32_t pt_phys = pd->entries[pd_idx].value & 0xFFFFF000;
+        pt = (PageTable *)pt_phys;
     }
     pt->entries[pt_idx].value = (phys_addr & 0xFFFFF000) | (flags & 0xFFF) | PAGE_PRESENT;
     asm volatile("invlpg (%0)" : : "r"(virt_addr) : "memory");

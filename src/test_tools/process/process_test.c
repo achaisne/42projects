@@ -151,14 +151,17 @@ void test_process_wait(void)
 
     printk("Created parent (PID: %u) and child (PID: %u)\n", parent->pid, child->pid);
 
+    // Save child PID before exit (process_wait will clear it)
+    uint32_t expected_pid = child->pid;
+
     // Simulate child exit
     process_exit(child, 42);
 
     // Parent waits for child
     int32_t status = 0;
-    int32_t result = process_wait(parent, child->pid, &status);
+    int32_t result = process_wait(parent, expected_pid, &status);
 
-    if (result == (int32_t)child->pid)
+    if (result == (int32_t)expected_pid)
     {
         printk("✓ Parent successfully waited for child (exit code: %d)\n", status);
     }

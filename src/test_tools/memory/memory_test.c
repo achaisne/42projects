@@ -72,29 +72,40 @@ void run_memory_tests(void)
 
     // Test vmalloc/vfree/vsize/vbrk
     void *vptr1 = vmalloc(128);
+    // Write to vptr1 to ensure it's usable and doesn't overlap with the next allocation
+    if (vptr1)
+    {
+        *((uint32_t *)vptr1) = 0xDEADBEEF;
+    }
     void *vptr2 = vmalloc(256);
     if (!vptr1 || !vptr2 || vptr1 == vptr2)
     {
-        printk("[MEMTEST] vmalloc FAILED\n");
+        printk("[MEMTEST] vmalloc FAILED (vptr1=0x%x, vptr2=0x%x)\n", (uint32_t)vptr1, (uint32_t)vptr2);
+        if (vptr1)
+        {
+            uint32_t check = *((uint32_t *)vptr1);
+            printk("[MEMTEST] vptr1 content after vptr2 alloc: 0x%x (expected 0xDEADBEEF)\n", check);
+        }
+        // Skip vsize and vfree tests if vmalloc failed
     }
     else
     {
-        printk("[MEMTEST] vmalloc OK: %p, %p\n", vptr1, vptr2);
-    }
+        printk("[MEMTEST] vmalloc OK: 0x%x, 0x%x\n", (uint32_t)vptr1, (uint32_t)vptr2);
 
-    uint32_t vsz1 = vsize(vptr1);
-    uint32_t vsz2 = vsize(vptr2);
-    if (vsz1 >= 128 && vsz2 >= 256)
-    {
-        printk("[MEMTEST] vsize OK (%u and %u)\n", vsz1, vsz2);
-    }
-    else
-    {
-        printk("[MEMTEST] vsize FAILED\n");
-    }
+        uint32_t vsz1 = vsize(vptr1);
+        uint32_t vsz2 = vsize(vptr2);
+        if (vsz1 >= 128 && vsz2 >= 256)
+        {
+            printk("[MEMTEST] vsize OK (%u and %u)\n", vsz1, vsz2);
+        }
+        else
+        {
+            printk("[MEMTEST] vsize FAILED (got %u and %u)\n", vsz1, vsz2);
+        }
 
-    vfree(vptr1);
-    vfree(vptr2);
+        vfree(vptr1);
+        vfree(vptr2);
+    }
 
     void *vbrk_ptr = vbrk(PAGE_SIZE);
     if (!vbrk_ptr)
@@ -103,7 +114,7 @@ void run_memory_tests(void)
     }
     else
     {
-        printk("[MEMTEST] vbrk OK: %p\n", vbrk_ptr);
+        printk("[MEMTEST] vbrk OK: 0x%x\n", (uint32_t)vbrk_ptr);
     }
 
     // Test mapping/demapping

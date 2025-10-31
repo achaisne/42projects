@@ -59,6 +59,8 @@ void test_all(void)
 
     memory_allocator_test_run();
 
+    test_processes();
+
     test_signal_system();
 
     test_exceptions();
@@ -76,6 +78,7 @@ void test_all(void)
     printk("  ✓ Stack Tests\n");
     printk("  ✓ Memory Tests\n");
     printk("  ✓ Allocator Tests\n");
+    printk("  ✓ Process Tests\n");
     printk("  ✓ Signal/Interrupt Tests\n");
     printk("  ✓ Exception Tests\n");
     printk("  ✓ System Call Tests\n");
