@@ -213,9 +213,9 @@ void test_panic_features(void)
 void run_all_interrupt_tests(void)
 {
     printk("\n");
-    printk("╔════════════════════════════════════════════════════════╗\n");
-    printk("║  INTERRUPTS & SIGNALS - COMPREHENSIVE TEST SUITE      ║\n");
-    printk("╚════════════════════════════════════════════════════════╝\n");
+    printk("+------------------------------------------------------+\n");
+    printk("|  INTERRUPTS & SIGNALS - COMPREHENSIVE TEST SUITE     |\n");
+    printk("+------------------------------------------------------+\n");
 
     test_signal_system();
     test_keyboard_layout();
@@ -233,8 +233,8 @@ void run_all_interrupt_tests(void)
     }
 
     printk("\n");
-    printk("╔════════════════════════════════════════════════════════╗\n");
-    printk("║  ALL TESTS COMPLETE                                    ║\n");
-    printk("╚════════════════════════════════════════════════════════╝\n");
+    printk("+------------------------------------------------------+\n");
+    printk("|  ALL TESTS COMPLETE                                 |\n");
+    printk("+------------------------------------------------------+\n");
     printk("\n");
 }

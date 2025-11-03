@@ -1,4 +1,4 @@
-# Memory implementation in kernel i38§
+# KFS 3 - Memory implementation in kernel i386
 
 ## Objectives
 
