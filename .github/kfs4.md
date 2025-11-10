@@ -25,15 +25,13 @@ INT_NUM Short Description
 GOALS
 
 Objectives
-Once you’re done with this project, you will have a complete interface to handle inter-
-ruptions. It goes like that:
+Once you’re done with this project, you will have a complete interface to handle interruptions. It goes like that:
 • Hardware Interrupts
 • Software Interrupts
 • A Interrupts Descriptor Table
-• Sigal handling and scheduling
+• Signal handling and scheduling
 • Global Panic Fault handling
-Something above all, you will have to code proper panic & exiting system commands,
-which include:
+Something above all, you will have to code proper panic & exiting system commands, which include:
 • Registers cleaning
 • Stack saving
 
@@ -43,8 +41,7 @@ You will have to implement the following:
 • An interface to schedule signals
 • An interface to clean registers before a panic / halt
 • An interface to save the stack before a panic
-When you’re done with all of that, you’ll have to implement a IDT keyboard handling
-system.
+When you’re done with all of that, you’ll have to implement a IDT keyboard handling system.
 
 Bonus part:
 • It has not been said, but syscalls are also handled by the IDT. You can’t implement them now (No processus / Execution), but a good start could be coding the base functions for it, it could save you some work.
