@@ -1,25 +1,11 @@
 # KFS 5 - Processes
 
 Let’s talk about Processes.
-In computing, a process is an instance of a computer program that is being
-executed. It contains the program code and its current activity. Depending
-on the operating system (OS), a process may be made up of multiple threads
-of execution that execute instructions concurrently. A computer program is
-a passive collection of instructions, while a process is the actual execution of
-those instructions. Several processes may be associated with the same program;
-for example, opening up several instances of the same program often means
-more than one process is being executed. Multitasking is a method to allow
-multiple processes to share processors (CPUs) and other system resources.
-Each CPU executes a single task at a time. However, multitasking allows each
-processor to switch between tasks that are being executed without having to wait
-for each task to finish. Depending on the operating system implementation,
-switches could be performed when tasks perform input/output operations, when
-a task indicates that it can be switched, or on hardware interrupts.
+In computing, a process is an instance of a computer program that is being executed. It contains the program code and its current activity. Depending on the operating system (OS), a process may be made up of multiple threads of execution that execute instructions concurrently. A computer program is a passive collection of instructions, while a process is the actual execution of those instructions. Several processes may be associated with the same program; for example, opening up several instances of the same program often means more than one process is being executed. Multitasking is a method to allow multiple processes to share processors (CPUs) and other system resources.
+Each CPU executes a single task at a time. However, multitasking allows each processor to switch between tasks that are being executed without having to wait for each task to finish. Depending on the operating system implementation, switches could be performed when tasks perform input/output operations, when a task indicates that it can be switched, or on hardware interrupts.
 Next step in our awesome-kernel, execution.
-And as you can read above, we need some structures, interface. So before we’re gettin’
-all dirty working on binary, let’s code those.
-As you certainly aware by now, in a UNIX kernel, processus are like a family. Not like
-a family-family, more like structures with relationship between them (Parents, children).
+And as you can read above, we need some structures, interface. So before we’re gettin’ all dirty working on binary, let’s code those.
+As you certainly aware by now, in a UNIX kernel, processus are like a family. Not like a family-family, more like structures with relationship between them (Parents, children).
 Futhermore, some data about those processes is needed:
 • PID, Unique integer id to identify the process
 • Father, children
@@ -75,8 +61,7 @@ you will have to track the virtual memory (page of the process), and it’s posi
 
 V.3 Execution
 
-Your kernel must handle multitasking. There are many ways to do it, you must choose
-solution to implement that. Try to remember that your kernel is really small at the moment, and doesn’t handle that much processes.
+Your kernel must handle multitasking. There are many ways to do it, you must choose solution to implement that. Try to remember that your kernel is really small at the moment, and doesn’t handle that much processes.
 
 V.4 Testing
 

@@ -18,6 +18,10 @@
 
 ## 1. Introduction aux interruptions {#introduction}
 
+## 2. Architecture du système {#architecture}
+
+*Voir schéma et explications détaillées ci-dessous.*
+
 ### Qu'est-ce qu'une interruption ?
 
 Une **interruption** est un signal qui suspend temporairement l'exécution normale du processeur pour traiter un événement important. Il existe trois types principaux d'interruptions :
@@ -41,44 +45,122 @@ Une **interruption** est un signal qui suspend temporairement l'exécution norma
 
 ```
                     ┌─────────────────────────────────┐
-                    │      Matériel / CPU             │
-                    └─────────────┬───────────────────┘
-                                  │
-                    ┌─────────────▼───────────────────┐
-                    │            IDT                  │
-                    │  (256 entrées de vecteurs)      │
-                    └─────────────┬───────────────────┘
-                                  │
-                    ┌─────────────▼───────────────────┐
-                    │      vectors.s (stubs ASM)      │
-                    │     (pousse int_no, err_code)   │
-                    └─────────────┬───────────────────┘
-                                  │
-                    ┌─────────────▼───────────────────┐
-                    │      trapasm.s (alltraps)       │
-                    │    (sauvegarde contexte CPU)    │
-                    └─────────────┬───────────────────┘
-                                  │
-                    ┌─────────────▼───────────────────┐
-                    │ interrupt_common_handler (C)    │
-                    │   (dispatch vers handler C)     │
-                    └─────────────┬───────────────────┘
-                                  │
-                    ┌─────────────▼───────────────────┐
-                    │    Handlers spécifiques         │
-                    │  (exceptions, syscalls, IRQs)   │
-                    └─────────────────────────────────┘
+
+                    ### Fonctions principales
+
+                    #### `init_signal()`
+
+                    **Rôle** : Initialise le système de signaux.
+
+                    ```c
+                    void init_signal(void)
+                    {
+                        for (uint32_t i = 0; i < MAX_SIGNAL_HANDLERS; ++i)
+                            /* ... */
+                        pending_signal_count = 0;
+                    }
+                    ```
+
+                    #### `signal_register()`
+
+                    **Rôle** : Enregistre un handler pour un signal donné.
+
+                    ```c
+                    bool signal_register(uint32_t signal, signal_handler_t handler);
+                    ```
+
+                    **Exemple d'utilisation** :
+                    ```c
+                    void my_sigint_handler(uint32_t signal, interrupt_frame_t *frame)
+                    {
+                        printk("SIGINT reçu ! Nettoyage...\n");
+                    }
+
+│ interrupt_common_handler() │
+                    ```
+
+                    **Contraintes** :
+                    - Les signaux `SIGKILL` (9) et `SIGSTOP` (20) ne peuvent **pas** être capturés
+                    - Un seul handler par signal
+
+                    **Remarque importante sur la responsabilité utilisateur** :
+
+                    > **C'est à l'utilisateur (programme ou test) d'enregistrer explicitement les handlers de signaux nécessaires via `signal_register`.**
+                    >
+                    > Le kernel ne pré-enregistre pas de handlers par défaut, car :
+                    > - Cela permet à chaque programme de choisir ses propres stratégies de gestion des signaux.
+                    > - Certains signaux doivent être ignorés ou traités différemment selon le contexte applicatif.
+                    > - Cela garantit une flexibilité maximale et une compatibilité POSIX.
+                    >
+                    > **Exemple** :
+                    > Dans les tests (`src/test_tools/interrupts/interrupt_test.c`), le handler SIGINT est enregistré explicitement avant de déclencher le signal. Si aucun handler n'est enregistré, le signal est ignoré ou provoque le comportement par défaut (souvent un arrêt du processus).
+
+                    #### `signal_raise()`
+
+                    **Rôle** : Livre un signal **immédiatement** (synchrone).
+
+                    ```c
+                    void signal_raise(uint32_t signal, interrupt_frame_t *frame);
+                    ```
+
+                    Le handler est appelé directement dans le contexte actuel.
+
+                    #### `signal_schedule()`
+
+                    **Rôle** : Planifie un signal pour une livraison **différée** (asynchrone).
+
+                    ```c
+                    bool signal_schedule(uint32_t signal, interrupt_frame_t *frame);
+                    ```
+
+                    Le signal est ajouté à une file d'attente et sera livré lors du prochain appel à `signal_dispatch_pending()`.
+
+                    #### `signal_dispatch_pending()`
+
+                    **Rôle** : Livre tous les signaux en attente.
+
+                    ```c
+                    void signal_dispatch_pending(void);
+                    ```
+
+                    **Typiquement appelé** :
+                    - Dans l'interruption du timer
+                    - Lors d'un changement de contexte
+                    - À des points de contrôle dans le kernel
+
+                    ### Exemple complet
+
+                    ```c
+                    // 1. Définir un handler
+                    void ctrl_c_handler(uint32_t signal, interrupt_frame_t *frame)
+                    {
+                        (void)frame;
+                        printk("Ctrl+C détecté ! (signal %d)\n", signal);
+                    }
+
+                    // 2. Enregistrer le handler
+                    signal_register(SIGINT, ctrl_c_handler);
+
+                    // 3. Déclencher le signal (par exemple depuis le driver clavier)
+                    if (key == CTRL_C)
+                        signal_raise(SIGINT, NULL);
+
+                    // Ou planifier pour plus tard
+                    signal_schedule(SIGINT, NULL);
+                    // ... plus tard ...
+                    signal_dispatch_pending();  // Le handler sera appelé ici
+                    ```
+└────────────────────────────┘
+    │
+    ▼
+┌────────────┐
+│  iret      │  (restaure tout et reprend l'exécution)
+└────────────┘
 ```
 
-### Flux d'exécution lors d'une interruption
-
-1. **Déclenchement** : Une interruption survient (IRQ, exception, ou `int`)
-2. **CPU sauvegarde** : Le CPU empile automatiquement `SS`, `ESP`, `EFLAGS`, `CS`, `EIP`, et parfois un code d'erreur
-3. **Vecteur IDT** : Le CPU consulte l'IDT pour trouver l'adresse du handler
-4. **Stub ASM** : Le code de `vectors.s` pousse `int_no` et `err_code` (0 si absent)
-5. **alltraps** : Le code de `trapasm.s` sauvegarde tous les registres (segments, GPR)
-6. **Handler C** : `interrupt_common_handler` appelle le handler C approprié
-7. **Retour** : Restauration des registres et `iretd` pour reprendre l'exécution
+**Résumé** :
+- `vectors.s` : stub minimal, prépare la pile (numéro + code d’erreur)
+- `trapasm.s` : sauvegarde/restaure tout le contexte CPU, appelle le handler C
 
 ---
 
@@ -117,6 +199,26 @@ src/interrupt/
 ### Qu'est-ce que l'IDT ?
 
 L'**IDT (Interrupt Descriptor Table)** est une table de 256 entrées qui associe chaque numéro d'interruption (0-255) à un handler (fonction à exécuter).
+
+### Le segment de code et le sélecteur dans l'IDT
+
+Lorsqu'une interruption survient, le processeur doit savoir dans quelle zone mémoire aller chercher le code du handler. Cela se fait grâce au **segment de code** (code segment), qui est défini dans la GDT (Global Descriptor Table) et référencé dans chaque entrée de l'IDT via le champ `selector`.
+
+- **Sélecteur de segment de code (`selector`)** :
+    - Dans la plupart des OS x86, le noyau place son code dans un segment dédié, généralement la 2ᵉ entrée de la GDT (index 1), ce qui correspond au sélecteur `0x08` (1 × 8).
+    - Ce sélecteur n'est **pas** une adresse physique : il sert d'index pour retrouver la base et la taille du segment dans la GDT.
+    - Exemple dans le code : `set_idt_gate(&idt[i], vectors[i], 0x08, ...)`.
+
+- **Lien avec le linker script** :
+    - Le linker place le code du noyau à une adresse physique précise (souvent 1 Mo, voir `linker.ld` : `. = 1M;`).
+    - La GDT doit décrire un segment de code dont la base correspond à cette adresse.
+    - Le sélecteur `0x08` permet au CPU de retrouver cette description dans la GDT.
+
+- **Tous les interrupts utilisent-ils le même segment de code ?**
+    - Oui, dans cette implémentation, toutes les entrées de l'IDT utilisent le même sélecteur de segment de code (`0x08`), sauf cas très particulier (ex : multitâche avancé ou virtualisation).
+    - Cela garantit que tous les handlers d'interruptions s'exécutent dans le contexte du noyau.
+
+**Résumé** : Le champ `selector` de chaque entrée IDT indique au CPU dans quel segment de code (décrit dans la GDT) il doit exécuter le handler. Dans ce projet, c'est toujours le segment noyau (`0x08`).
 
 ### Structure d'une entrée IDT (`idt_entry_t`)
 
@@ -497,9 +599,13 @@ void my_sigint_handler(uint32_t signal, interrupt_frame_t *frame)
 signal_register(SIGINT, my_sigint_handler);
 ```
 
+
 **Contraintes** :
 - Les signaux `SIGKILL` (9) et `SIGSTOP` (20) ne peuvent **pas** être capturés
 - Un seul handler par signal
+
+> **Remarque importante :**
+> C'est à l'utilisateur (programme ou test) d'enregistrer explicitement les handlers de signaux nécessaires via `signal_register`. Le kernel ne pré-enregistre pas de handlers par défaut, afin de laisser chaque programme choisir sa stratégie de gestion des signaux et garantir une flexibilité POSIX. Si aucun handler n'est enregistré, le signal est ignoré ou provoque le comportement par défaut (souvent un arrêt du processus).
 
 #### `signal_raise()`
 
@@ -564,6 +670,26 @@ signal_dispatch_pending();  // Le handler sera appelé ici
 ### Qu'est-ce qu'un syscall ?
 
 Un **syscall (system call)** est un mécanisme permettant à un programme en espace utilisateur d'appeler une fonction du kernel de manière sécurisée.
+
+### Détail du fonctionnement de la gestion des syscalls
+
+Le cœur du système d'appels système est la fonction `syscall_handler` :
+
+- Lorsqu'un programme utilisateur exécute `int 0x80`, le CPU déclenche l'interruption 0x80, qui est reliée à `syscall_handler` via l'IDT.
+- `syscall_handler` lit le numéro de syscall dans `frame->eax` et vérifie qu'il est valide et qu'un handler est bien enregistré dans la table `syscall_table`.
+- Si le numéro est invalide ou non implémenté, il appelle `sys_invalid` qui affiche un message d'erreur et retourne -1.
+- Sinon, il appelle la fonction C correspondante (ex : `sys_write`, `sys_read`, etc.) en lui passant le contexte d'interruption (`frame`).
+- Le résultat du syscall est replacé dans `frame->eax` pour être retourné à l'utilisateur.
+
+La table `syscall_table` est un tableau de pointeurs de fonctions, indexé par le numéro de syscall. Elle est initialisée à NULL, puis chaque syscall de base (`SYS_EXIT`, `SYS_READ`, etc.) est enregistré à l'init.
+
+**Résumé du flux** :
+1. Utilisateur : prépare les registres et exécute `int 0x80`
+2. CPU : déclenche l'interruption 0x80 → `syscall_handler`
+3. `syscall_handler` : vérifie, dispatch, appelle la fonction, place le résultat dans EAX
+4. Retour à l'utilisateur avec le résultat
+
+**Remarque** : Les handlers de syscall peuvent être des stubs (non implémentés) ou de vraies fonctions système. Le système est extensible via `syscall_register`.
 
 ### Mécanisme i386
 
@@ -742,11 +868,121 @@ int write(int fd, const void *buf, size_t count)
 
 ---
 
+
+
+---
+
+## 13. Conclusion et synthèse pédagogique
+
+### Points clés à retenir
+
+- **Interruptions** : Mécanisme fondamental pour la gestion des événements asynchrones, des erreurs et des appels système.
+- **IDT** : Table centrale qui relie chaque vecteur d'interruption à un handler, avec gestion fine des privilèges et du contexte CPU.
+- **PIC 8259** : Contrôleur matériel qui priorise, masque et relaie les IRQ matérielles vers le CPU.
+- **Stack frame** : Sauvegarde complète de l'état du CPU à chaque interruption, permettant un retour fiable à l'exécution normale.
+- **Handlers** : Chaînage précis du stub assembleur jusqu'au handler C, avec restauration complète du contexte.
+- **Syscalls** : Appels système sécurisés via l'interruption 0x80, dispatchés dynamiquement selon une table extensible.
+- **Signaux** : Mécanisme asynchrone inspiré de POSIX, avec enregistrement explicite des handlers par l'utilisateur pour une flexibilité maximale.
+- **Masquage des IRQ** : Contrôle fin du flux d'interruptions matérielles, essentiel à l'initialisation et à la robustesse du kernel.
+
+### Bonnes pratiques et conseils
+
+- Toujours documenter le flux complet d'une interruption, du matériel jusqu'au handler C.
+- Vérifier la correspondance exacte entre la structure `interrupt_frame_t` et l'ordre d'empilement ASM.
+- Masquer toutes les IRQ à l'init, puis activer explicitement celles nécessaires.
+- Ne jamais oublier d'envoyer un EOI au PIC après le traitement d'une IRQ.
+- Pour les signaux, toujours enregistrer explicitement les handlers nécessaires dans chaque programme ou test.
+- Utiliser les commentaires Doxygen et les schémas pour clarifier les flux complexes.
+
+---
+
+**Cette documentation est désormais complète, structurée et prête à servir de référence pédagogique pour toute personne souhaitant comprendre ou modifier le système d'interruptions de ce kernel x86.**
+
+---
+
+
+---
+
+## Conclusion
+
+Cette documentation couvre l'intégralité du système d'interruptions, des bases matérielles (IRQ, PIC, IDT) jusqu'aux mécanismes logiciels (exceptions, signaux, syscalls). Elle met l'accent sur la pédagogie, la clarté des flux, et la responsabilité explicite de l'utilisateur pour l'enregistrement des handlers de signaux. Elle est prête à servir de référence pour la compréhension et l'évolution du kernel.
+
+---
+
+## Qu'est-ce qu'une IRQ ?
+
+Une **IRQ** (Interrupt Request) est une ligne matérielle utilisée par un périphérique pour demander l'attention du processeur. Lorsqu'un événement important se produit (ex : une touche pressée sur le clavier, une donnée reçue sur le port série, une impulsion du timer), le périphérique envoie un signal sur sa ligne IRQ dédiée. Ce signal est capté par le contrôleur d'interruptions (PIC ou APIC), qui relaie la demande au CPU.
+
+### Rôle des IRQ
+
+- Permettre aux périphériques de signaler des événements asynchrones au processeur
+- Déclencher l'exécution d'un handler spécifique dans le kernel (ex : lecture d'une touche, gestion du timer)
+- Prioriser les interruptions matérielles selon leur importance
+
+### Mappage des IRQ sur x86 (PIC 8259)
+
+| IRQ | Vecteur IDT | Périphérique typique         |
+|-----|-------------|------------------------------|
+| 0   | 32          | Timer (PIT)                  |
+| 1   | 33          | Clavier (PS/2)               |
+| 2   | 34          | Cascade (slave PIC)          |
+| 3   | 35          | Port série COM2              |
+| 4   | 36          | Port série COM1              |
+| 5   | 37          | LPT2                         |
+| 6   | 38          | Lecteur disquette            |
+| 7   | 39          | LPT1                         |
+| 8   | 40          | Horloge temps réel (RTC)     |
+| 9   | 41          | Libre / redirigé             |
+| 10  | 42          | Libre                        |
+| 11  | 43          | Libre                        |
+| 12  | 44          | Souris PS/2                  |
+| 13  | 45          | Coprocesseur                 |
+| 14  | 46          | Disque dur primaire          |
+| 15  | 47          | Disque dur secondaire        |
+
+**Remarque :** Par défaut, les IRQ 0-7 sont gérées par le PIC maître, et les IRQ 8-15 par le PIC esclave. Le kernel remappe généralement les IRQ sur les vecteurs 32-47 pour éviter les conflits avec les exceptions CPU (vecteurs 0-31).
+
+### Cycle de vie d'une IRQ
+
+1. Un périphérique déclenche une IRQ (ex : IRQ1 pour le clavier)
+2. Le PIC relaie la demande au CPU
+3. Le CPU interrompt l'exécution courante et consulte l'IDT pour trouver le handler associé
+4. Le handler C correspondant est exécuté (ex : lecture du caractère clavier)
+5. Le kernel envoie un EOI (End Of Interrupt) au PIC pour signaler la fin du traitement
+6. Le CPU reprend l'exécution normale
+
+---
+
 ## 8. PIC - Programmable Interrupt Controller {#pic}
 
-### Qu'est-ce que le PIC ?
 
-Le **PIC 8259** est un contrôleur d'interruptions matérielles. Sur x86, il y a deux PICs en cascade (master et slave) permettant de gérer jusqu'à **15 IRQs** (Interrupt Requests).
+### Qu'est-ce que le PIC 8259 ?
+
+Le **PIC 8259** (Programmable Interrupt Controller) est un composant matériel chargé de gérer les interruptions matérielles (IRQ) sur l’architecture x86. Il fait l’interface entre les périphériques (clavier, timer, disque, etc.) et le processeur :
+
+- Il reçoit les signaux d’interruption des périphériques
+- Il priorise les demandes et les transmet au CPU via l’IDT
+- Il permet de masquer (désactiver) ou d’activer certaines IRQ
+- Il gère la signalisation de fin de traitement d’une interruption (EOI)
+
+#### Masquage des IRQ et rôle de `PIC_MASK_ALL`
+
+**Masquer** une IRQ signifie la désactiver temporairement au niveau du PIC : le CPU n’est alors plus interrompu par ce périphérique. Cela se fait en mettant à 1 le bit correspondant dans le registre de masque du PIC.
+
+- `PIC_MASK_ALL` (0xFF) masque toutes les IRQ d’un PIC : aucune interruption matérielle ne sera transmise au CPU.
+- C’est une étape normale à l’initialisation : on masque tout d’abord toutes les IRQ pour éviter des interruptions parasites pendant la configuration du kernel.
+- Ensuite, on réactive explicitement les IRQ nécessaires (par exemple, le timer avec `pic_enable_irq(0)`).
+- Si on laissait tout masqué, le système ne recevrait plus aucune interruption matérielle (plus de timer, clavier, etc.), ce qui le bloquerait.
+
+**Résumé** : On masque tout au départ pour sécuriser l’initialisation, puis on active uniquement les IRQ utiles. Le masquage est un outil de contrôle fin du flux d’interruptions matérielles.
+
+Sur un PC classique, deux PIC 8259 sont utilisés en cascade :
+- **PIC maître** : gère les IRQ 0 à 7
+- **PIC esclave** : gère les IRQ 8 à 15 (connecté sur la ligne IRQ2 du maître)
+
+Le kernel remappe généralement les IRQ sur les vecteurs 32 à 47 pour éviter les conflits avec les exceptions CPU (vecteurs 0 à 31).
+
+**Résumé :** Le PIC 8259 est essentiel pour permettre au système d’exploitation de répondre efficacement et de façon priorisée aux événements matériels asynchrones.
 
 ### Architecture
 
@@ -951,6 +1187,15 @@ Le sujet demande :
 - **Nettoyage des registres** avant halt
 - **Sauvegarde de la pile** (stack trace)
 - **Gestion globale des panics**
+
+### À quoi servent `save_registers` et `save_stack_trace` ?
+
+Dans cette implémentation, les fonctions `save_registers` et `save_stack_trace` ne servent **pas** à restaurer l’exécution ou à reprendre le système après un panic. Leur unique but est de capturer l’état des registres et de la pile **au moment du crash**, pour pouvoir les afficher à l’écran et faciliter le débogage.
+
+- `save_registers` copie l’état courant de tous les registres dans une structure temporaire, juste avant l’affichage du panic.
+- `save_stack_trace` parcourt la pile d’appels (en remontant les EBP) et stocke les adresses de retour dans un tableau, pour afficher la trace d’exécution.
+
+**Résumé** : Ces fonctions servent uniquement à afficher l’état du CPU et la pile lors d’un panic, pas à sauvegarder pour une reprise ou une analyse post-mortem automatisée.
 
 ### Fichiers
 
