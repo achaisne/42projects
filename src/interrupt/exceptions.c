@@ -2,6 +2,40 @@
 #include "idt.h"
 #include "printk.h"
 #include "kernel.h"
+#include "signal.h"
+#include "../process/process.h"
+
+/**
+ * @brief Send signal to current process or panic if no process
+ * @param signal Signal number to send
+ * @param frame Interrupt frame
+ * @param message Error message to display
+ */
+static void send_signal_or_panic(uint32_t signal, interrupt_frame_t *frame, const char *message)
+{
+    Process *current = process_current();
+
+    if (current != NULL)
+    {
+        printk("[EXCEPTION] %s in process %d (%s), sending signal %d\n", message, current->pid, current->name, signal);
+
+        // Queue signal for delivery
+        if (!process_queue_signal(current, signal, frame))
+        {
+            printk("[EXCEPTION] Failed to queue signal, terminating process\n");
+            process_exit(current, -1);
+        }
+
+        // Deliver signals immediately
+        process_deliver_signals(current, frame);
+    }
+    else
+    {
+        // No process context, this is a kernel exception
+        printk("[EXCEPTION] %s in kernel context\n", message);
+        kernel_panic(message, true);
+    }
+}
 
 /**
  * @brief Handler for exception #0: Divide by Zero
@@ -12,7 +46,8 @@ void exception_divide_by_zero(interrupt_frame_t *frame)
     printk("\n[EXCEPTION] Divide by Zero at EIP=0x%x\n", frame->eip);
     printk("  EAX=0x%x EBX=0x%x ECX=0x%x EDX=0x%x\n", frame->eax, frame->ebx, frame->ecx, frame->edx);
     printk("  ESI=0x%x EDI=0x%x EBP=0x%x ESP=0x%x\n", frame->esi, frame->edi, frame->ebp, frame->esp);
-    kernel_panic("Divide by zero exception", true);
+
+    send_signal_or_panic(SIGFPE, frame, "Divide by zero");
 }
 
 /**
@@ -44,7 +79,8 @@ void exception_breakpoint(interrupt_frame_t *frame)
 {
     printk("\n[EXCEPTION] Breakpoint at EIP=0x%x\n", frame->eip);
     printk("  EAX=0x%x EBX=0x%x ECX=0x%x EDX=0x%x\n", frame->eax, frame->ebx, frame->ecx, frame->edx);
-    kernel_panic("Breakpoint", false);
+
+    send_signal_or_panic(SIGTRAP, frame, "Breakpoint");
 }
 
 /**
@@ -77,7 +113,8 @@ void exception_invalid_opcode(interrupt_frame_t *frame)
 {
     printk("\n[EXCEPTION] Invalid Opcode at EIP=0x%x\n", frame->eip);
     printk("  EAX=0x%x EBX=0x%x ECX=0x%x EDX=0x%x\n", frame->eax, frame->ebx, frame->ecx, frame->edx);
-    kernel_panic("Invalid Opcode", true);
+
+    send_signal_or_panic(SIGILL, frame, "Invalid Opcode");
 }
 
 /**
@@ -157,7 +194,8 @@ void exception_general_protection_fault(interrupt_frame_t *frame)
     printk("  Error code: 0x%x\n", frame->err_code);
     printk("  EAX=0x%x EBX=0x%x ECX=0x%x EDX=0x%x\n", frame->eax, frame->ebx, frame->ecx, frame->edx);
     printk("  CS=0x%x DS=0x%x ES=0x%x SS=0x%x\n", frame->cs, frame->ds, frame->es, frame->ss);
-    kernel_panic("General Protection Fault", true);
+
+    send_signal_or_panic(SIGSEGV, frame, "General Protection Fault");
 }
 
 /**
@@ -208,7 +246,7 @@ void exception_page_fault(interrupt_frame_t *frame)
     printk("  EAX=0x%x EBX=0x%x ECX=0x%x EDX=0x%x\n", frame->eax, frame->ebx, frame->ecx, frame->edx);
     printk("  ESI=0x%x EDI=0x%x EBP=0x%x ESP=0x%x\n", frame->esi, frame->edi, frame->ebp, frame->esp);
 
-    kernel_panic("Page Fault", true);
+    send_signal_or_panic(SIGSEGV, frame, "Page Fault");
 }
 
 /**

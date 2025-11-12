@@ -171,3 +171,80 @@ void map_page(uint32_t virt_addr, uint32_t phys_addr, uint32_t flags);
  * @param virt_addr Virtual address
  */
 void unmap_page(uint32_t virt_addr);
+
+/**
+ * @brief Get the kernel page directory
+ * @return Pointer to the kernel page directory
+ */
+PageDirectory *get_kernel_page_directory(void);
+
+/**
+ * @brief Get the kernel page directory
+ * @return Pointer to kernel page directory
+ */
+PageDirectory *get_kernel_page_directory(void);
+
+/**
+ * @brief Convert physical address to virtual address (direct mapping)
+ * @param phys_addr Physical address
+ * @return Virtual address in kernel space
+ * @note Uses direct mapping: virt = phys + KERNEL_SPACE_START (0xC0000000)
+ *       Works for any physical address in the 64MB RAM range
+ */
+void *phys_to_virt(uint32_t phys_addr);
+
+/**
+ * @brief Convert virtual kernel address to physical address
+ * @param virt_addr Virtual address in kernel space
+ * @return Physical address
+ * @note Uses direct mapping: phys = virt - KERNEL_SPACE_START (0xC0000000)
+ *       Only works for kernel higher-half addresses (0xC0000000+)
+ */
+uint32_t virt_to_phys_kernel(void *virt_addr);
+
+/**
+ * @brief Create a new page directory for a process
+ * @return Pointer to the new page directory, or NULL on failure
+ * @note The page directory includes kernel mappings (higher half)
+ */
+PageDirectory *create_page_directory(void);
+
+/**
+ * @brief Clone an existing page directory (for fork)
+ * @param src Source page directory to clone
+ * @return Pointer to the cloned page directory, or NULL on failure
+ * @note Implements Copy-On-Write (COW) semantics for user pages
+ */
+PageDirectory *clone_page_directory(PageDirectory *src);
+
+/**
+ * @brief Free a page directory and its associated page tables
+ * @param page_dir Page directory to free
+ * @note Does not free kernel pages (shared across all processes)
+ */
+void free_page_directory(PageDirectory *page_dir);
+
+/**
+ * @brief Switch to a different page directory (change CR3)
+ * @param page_dir Page directory to switch to
+ * @return Physical address of the page directory (CR3 value)
+ */
+uint32_t switch_page_directory(PageDirectory *page_dir);
+
+/**
+ * @brief Get physical address from virtual address in given page directory
+ * @param page_dir Page directory to use
+ * @param virt_addr Virtual address to translate
+ * @return Physical address, or 0 if not mapped
+ */
+uint32_t virt_to_phys(PageDirectory *page_dir, uint32_t virt_addr);
+
+/**
+ * @brief Map a page in a specific page directory
+ * @param page_dir Page directory to map in
+ * @param virt_addr Virtual address
+ * @param phys_addr Physical address
+ * @param flags Access flags
+ * @return true on success, false on failure
+ */
+bool map_page_in_directory(PageDirectory *page_dir, uint32_t virt_addr, uint32_t phys_addr, uint32_t flags);

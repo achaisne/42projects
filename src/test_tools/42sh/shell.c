@@ -6,6 +6,8 @@
 #include "memory/memory_allocator_test.h"
 #include "test_suite.h"
 #include "process/process_test.h"
+#include "process/ipc_test.h"
+#include "interrupts/test_exception_signals.h"
 #include <string.h>
 
 static void interpret(uint8_t *buf);
@@ -50,7 +52,10 @@ void shell_help()
            "  test-interrupts    - Test IRQ handling and signals\n"
            "  test-exceptions    - Test CPU exception handling\n"
            "  test-syscalls      - Test system call infrastructure\n"
-           "  test-processes     - Test process management and multitasking\n");
+           "  test-exc-signals   - Test exception to signal integration\n"
+           "  test-processes     - Test process management\n"
+           "  test-scheduler     - Test scheduler and multitasking\n"
+           "  test-ipc           - Test IPC (socket communication helpers)\n");
 }
 
 /**
@@ -261,9 +266,21 @@ static void interpret(uint8_t *buf)
     {
         test_syscalls();
     }
+    else if (!strcmp((const char *)buf, "test-exc-signals"))
+    {
+        test_exception_signals();
+    }
     else if (!strcmp((const char *)buf, "test-processes"))
     {
         test_processes();
+    }
+    else if (!strcmp((const char *)buf, "test-scheduler"))
+    {
+        test_scheduler();
+    }
+    else if (!strcmp((const char *)buf, "test-ipc"))
+    {
+        test_ipc();
     }
     else if (!strncmp((const char *)buf, "layout", 6))
     {

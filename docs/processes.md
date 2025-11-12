@@ -251,7 +251,30 @@ typedef struct SignalInfo
 
 ### Pagination et isolation
 
-Chaque processus devrait avoir son propre **répertoire de pages** (page directory) pour l'isolation mémoire. Dans l'implémentation actuelle, on utilise le page directory du kernel (simplifié), mais la structure est prête pour une implémentation complète.
+
+#### Bitmap physique et gestion mémoire
+
+Le système utilise une **bitmap globale** pour suivre l'état de chaque page physique de la RAM (libre/occupée). Cette bitmap est partagée par tout le système (kernel et tous les processus). Lorsqu'un processus ou le kernel demande une nouvelle page, une page libre est trouvée via la bitmap, allouée, et la bitmap est mise à jour.
+
+#### Page directory et page tables par processus
+
+Chaque processus a son propre **page directory** (répertoire de pages) et ses propres **page tables**. Ces structures décrivent comment l'espace virtuel du processus est mappé vers la RAM physique. Lorsqu'un processus a besoin d'une nouvelle page (ex : malloc, stack, code, etc.) :
+1. Une page physique libre est allouée via la bitmap globale.
+2. Le page directory/page table du processus est mis à jour pour mapper l'adresse virtuelle voulue vers cette page physique.
+
+Le remplissage des page directories et page tables se fait **progressivement**, au fur et à mesure des besoins (création du processus, mmap, sbrk, etc.).
+
+#### Isolation mémoire et espace virtuel
+
+Chaque processus a l'illusion de disposer de **4 Go d'espace d'adressage virtuel** (sur i386), mais seule une petite partie de cet espace est réellement mappée en RAM physique. Le kernel n'utilise pas 4 Go de RAM pour lui tout seul : seules les pages nécessaires sont allouées. Le code et les données du kernel sont généralement mappés dans la même zone haute de l'espace virtuel de tous les processus (ex : 0xC0000000 à 0xFFFFFFFF), ce qui permet de partager le kernel en RAM tout en assurant l'isolation des espaces utilisateurs.
+
+> **Résumé** :
+> - La bitmap physique est commune à tout le système.
+> - Les structures de pagination (page directory/page tables) sont propres à chaque processus.
+> - L'allocation physique (bitmap) et le mapping virtuel (page tables) sont synchronisés à chaque demande mémoire.
+> - L'espace virtuel de chaque processus est isolé, mais la RAM consommée reste minimale et partagée intelligemment.
+
+Dans l'implémentation actuelle, pour simplifier, tous les processus utilisent le page directory du kernel (donc pas d'isolation forte), mais la structure du code est prête pour passer à une isolation complète (1 page directory/processus) dès que souhaité.
 
 ### Allocation de mémoire
 
@@ -1384,3 +1407,25 @@ Le sous-système de processus de ft_kfs est **conforme aux exigences KFS-5** et 
 - ✅ Tests exhaustifs (7 tests couvrant toutes les fonctionnalités)
 
 Le code est **bien documenté**, **modulaire**, et **prêt pour des extensions futures** (COW, threads, IPC, etc.).
+
+---
+
+## FAQ / Points de clarification
+
+**Q : Est-ce que la mémoire de chaque process commence à 0x000000 ?**
+> Non, chaque processus a un espace virtuel qui commence à des adresses élevées (ex : 0x00800000 pour le code). L'adresse 0x000000 n'est pas utilisée pour l'espace utilisateur.
+
+**Q : Un process a-t-il son code entre 0x00800000 et 0x00900000 ?**
+> Oui, chaque processus a sa propre section code (segment .text) dans cette plage d'adresses virtuelles, isolée des autres processus.
+
+**Q : Si chaque process a son propre page directory, le kernel utilise-t-il 4 Go pour lui tout seul ?**
+> Non, l'espace virtuel de 4 Go est une illusion pour chaque processus. Le kernel est mappé dans la même zone haute de l'espace virtuel de tous les processus, et n'occupe qu'une seule fois la RAM physique.
+
+**Q : Qu'est-ce qui est partagé entre tous les processus ?**
+> La bitmap des pages physiques (gestion de la RAM) est globale. Le kernel est aussi partagé en RAM, mais chaque processus a ses propres structures de pagination (page directory/page tables).
+
+**Q : Comment se remplissent les page directories et page tables ?**
+> Ils se remplissent dynamiquement, à chaque allocation mémoire (création de process, malloc, mmap, etc.), en fonction des besoins du processus.
+
+**Q : Pourquoi l'isolation mémoire n'est-elle pas totale dans l'implémentation actuelle ?**
+> Par simplicité, tous les processus utilisent le même page directory (celui du kernel). Mais la structure du code permet de passer facilement à une isolation complète plus tard.

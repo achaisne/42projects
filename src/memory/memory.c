@@ -9,7 +9,8 @@
 #define PHYS_PAGES (MAX_PHYS_MEM / PAGE_SIZE)
 #define BLOCK_MAGIC 0x4D454D42 ///< "MEMB" magic number for block validation
 #define MIN_ALLOC_SIZE 16      ///< Minimum allocation size (includes header)
-#define MAX_PAGE_TABLES 16     ///< Maximum number of pre-allocated page tables (covers 64 MB)
+#define MAX_PAGE_TABLES                                                                                                \
+    32 ///< Maximum number of pre-allocated page tables (16 for 64MB direct map + 16 for kernel/vmalloc)
 
 // Variables globales statiques
 /**
@@ -89,11 +90,6 @@ static MemBlock *find_free_block(MemBlock **head, uint32_t size, uint32_t *heap_
     // First-fit: search for a free block large enough
     while (current != NULL)
     {
-        if (is_vmalloc)
-        {
-            printk("[vmalloc] inspect block=0x%x free=%d size=%u need=%u next=0x%x\n", (uint32_t)current,
-                   current->is_free, current->size, size, (uint32_t)current->next);
-        }
         if (current->is_free && current->size >= size)
         {
             current->is_free = false;
@@ -127,7 +123,6 @@ static MemBlock *find_free_block(MemBlock **head, uint32_t size, uint32_t *heap_
     if (is_vmalloc)
     {
         uint32_t pages_needed = ALIGN_UP(total_size, PAGE_SIZE) / PAGE_SIZE;
-        printk("[vmalloc] new block at 0x%x, total_size=%u, pages=%u\n", *heap_brk, (uint32_t)total_size, pages_needed);
         for (uint32_t i = 0; i < pages_needed; i++)
         {
             uint32_t virt_addr = *heap_brk + (i * PAGE_SIZE);
@@ -138,7 +133,6 @@ static MemBlock *find_free_block(MemBlock **head, uint32_t size, uint32_t *heap_
                 return NULL; // Out of physical memory
             }
             map_page(virt_addr, phys_addr, PAGE_RW);
-            printk("[vmalloc] mapped virt=0x%x -> phys=0x%x\n", virt_addr, phys_addr);
         }
     }
 
@@ -160,12 +154,6 @@ static MemBlock *find_free_block(MemBlock **head, uint32_t size, uint32_t *heap_
         (*head)->prev = new_block;
     }
     *head = new_block;
-
-    if (is_vmalloc)
-    {
-        printk("[vmalloc] inserted block=0x%x size=%u head=0x%x next=0x%x prev=0x%x\n", (uint32_t)new_block,
-               new_block->size, (uint32_t)(*head), (uint32_t)new_block->next, (uint32_t)new_block->prev);
-    }
 
     return new_block;
 }
@@ -357,16 +345,6 @@ void *vmalloc(uint32_t size)
 
     size = ALIGN_UP(size, PAGE_SIZE);
 
-    if (vmalloc_head != NULL)
-    {
-        printk("[vmalloc] head state: addr=0x%x magic=0x%x free=%d size=%u next=0x%x prev=0x%x\n",
-               (uint32_t)vmalloc_head, vmalloc_head->magic, vmalloc_head->is_free, vmalloc_head->size,
-               (uint32_t)vmalloc_head->next, (uint32_t)vmalloc_head->prev);
-    }
-
-    printk("[vmalloc] request #%u size=%u head=0x%x brk=0x%x\n", vmalloc_count, size, (uint32_t)vmalloc_head,
-           vmalloc_brk);
-
     MemBlock *block = find_free_block(&vmalloc_head, size, &vmalloc_brk, VMALLOC_END, true);
     if (block == NULL)
     {
@@ -374,9 +352,6 @@ void *vmalloc(uint32_t size)
     }
 
     void *result = (void *)((uint8_t *)block + sizeof(MemBlock));
-    printk("[vmalloc] -> block=0x%x is_free=%d size=%u next=0x%x prev=0x%x result=0x%x head_now=0x%x brk_now=0x%x\n",
-           (uint32_t)block, block->is_free, block->size, (uint32_t)block->next, (uint32_t)block->prev, (uint32_t)result,
-           (uint32_t)vmalloc_head, vmalloc_brk);
 
     return result;
 }
@@ -561,9 +536,10 @@ void memory_init(void)
         map_page(addr, addr, PAGE_RW);
     }
 
-    // Higher-half map kernel space (0xC0000000 -> 0x0)
-    // Map 10 MB starting at KERNEL_SPACE_START to physical 0x0
-    for (uint32_t offset = 0; offset < (10 * 1024 * 1024); offset += PAGE_SIZE)
+    // Higher-half direct mapping: map ALL physical RAM (0xC0000000 -> 0x0)
+    // This allows accessing any physical address via: virt = phys + KERNEL_SPACE_START
+    // Map 64 MB starting at KERNEL_SPACE_START to physical 0x0-0x04000000
+    for (uint32_t offset = 0; offset < MAX_PHYS_MEM; offset += PAGE_SIZE)
     {
         map_page(KERNEL_SPACE_START + offset, offset, PAGE_RW);
     }
@@ -579,7 +555,7 @@ void memory_init(void)
     asm volatile("mov %%cr3, %0" : "=r"(cr0));
     asm volatile("mov %0, %%cr3" : : "r"(cr0));
 
-    printk("[MEMORY] Paging enabled: identity (0x0->0x0) + higher-half (0xC0000000->0x0)\n");
+    printk("[MEMORY] Paging enabled: identity (0x0->0x0) + direct mapping (0xC0000000->0x0, 64MB)\n");
 }
 
 /**
@@ -615,8 +591,8 @@ void map_page(uint32_t virt_addr, uint32_t phys_addr, uint32_t flags)
 
     // We need to use a mapping from pd_idx to our limited page table array
     // For identity mapping (0x0-0x2800000): pd_idx = 0-9, use page_table[0-9]
-    // For higher-half (0xC0000000-0xC0600000): pd_idx = 768-773, use page_table[10-15]
-    // With 16 page tables, we can only map 16 * 4MB = 64 MB total
+    // For higher-half direct map (0xC0000000-0xC4000000): pd_idx = 768-783, use page_table[10-25]
+    // With 32 page tables, we can map 10*4MB (identity) + 16*4MB (direct map) = 104 MB total
 
     uint32_t pt_array_idx;
     if (pd_idx < 10)
@@ -624,10 +600,10 @@ void map_page(uint32_t virt_addr, uint32_t phys_addr, uint32_t flags)
         // Identity mapping: first 10 PD entries (0-9) -> page_table[0-9]
         pt_array_idx = pd_idx;
     }
-    else if (pd_idx >= 768 && pd_idx <= 771)
+    else if (pd_idx >= 768 && pd_idx <= 783)
     {
-        // Higher-half kernel: PD entries 768-771 (0xC0000000-0xC0C00000) -> page_table[10-13]
-        // This allows mapping up to 4 * 4MB = 16 MB in higher-half
+        // Higher-half direct mapping: PD entries 768-783 (0xC0000000-0xC4000000) -> page_table[10-25]
+        // This maps 16 * 4MB = 64 MB of physical RAM
         pt_array_idx = 10 + (pd_idx - 768);
         if (pt_array_idx >= MAX_PAGE_TABLES)
         {
@@ -640,7 +616,7 @@ void map_page(uint32_t virt_addr, uint32_t phys_addr, uint32_t flags)
         // For vmalloc or other areas, we don't have pre-allocated page tables
         // This is a limitation of our simple implementation
         printk("[ERROR] map_page: cannot map pd_idx=%u (virt=0x%x), out of range\n", pd_idx, virt_addr);
-        printk("[ERROR] Only identity (0x0-0x2800000) and higher-half (0xC0000000-0xC0C00000) are supported\n");
+        printk("[ERROR] Only identity (0x0-0x2800000) and direct map (0xC0000000-0xC4000000) are supported\n");
         kernel_panic("map_page: page table index out of range", false);
         return;
     }
@@ -687,7 +663,7 @@ void unmap_page(uint32_t virt_addr)
     {
         pt_array_idx = pd_idx;
     }
-    else if (pd_idx >= 768 && pd_idx <= 771)
+    else if (pd_idx >= 768 && pd_idx <= 783)
     {
         pt_array_idx = 10 + (pd_idx - 768);
         if (pt_array_idx >= MAX_PAGE_TABLES)
@@ -703,4 +679,256 @@ void unmap_page(uint32_t virt_addr)
     PageTable *pt = &kernel_page_tables[pt_array_idx];
     pt->entries[pt_idx].value = 0;
     asm volatile("invlpg (%0)" : : "r"(virt_addr) : "memory");
+}
+
+PageDirectory *get_kernel_page_directory(void)
+{
+    return &kernel_page_directory;
+}
+
+/**
+ * @brief Convert physical address to virtual address (direct mapping)
+ * @param phys_addr Physical address
+ * @return Virtual address in kernel space
+ * @note Uses the direct mapping: virt = phys + KERNEL_SPACE_START
+ */
+void *phys_to_virt(uint32_t phys_addr)
+{
+    return (void *)(phys_addr + KERNEL_SPACE_START);
+}
+
+/**
+ * @brief Convert virtual kernel address to physical address
+ * @param virt_addr Virtual address in kernel space
+ * @return Physical address
+ * @note Uses the direct mapping: phys = virt - KERNEL_SPACE_START
+ */
+uint32_t virt_to_phys_kernel(void *virt_addr)
+{
+    return (uint32_t)virt_addr - KERNEL_SPACE_START;
+}
+
+PageDirectory *create_page_directory(void)
+{
+    // Allocate physical page for page directory
+    uint32_t pd_phys = alloc_phys_page();
+    if (pd_phys == 0)
+    {
+        printk("[MEMORY] Failed to allocate page directory\n");
+        return NULL;
+    }
+
+    // Access via direct mapping (no temp mapping needed!)
+    PageDirectory *new_pd = (PageDirectory *)phys_to_virt(pd_phys);
+
+    // Zero out the page directory
+    memset((void *)new_pd, 0, PAGE_SIZE);
+
+    // Copy kernel mappings (higher half 0xC0000000+)
+    // Entries 768-1023 are kernel space (3GB-4GB)
+    for (uint32_t i = 768; i < 1024; i++)
+    {
+        new_pd->entries[i].value = kernel_page_directory.entries[i].value;
+    }
+
+    // Return the physical address as the page directory pointer
+    // (it will be used with CR3, which expects physical addresses)
+    return (PageDirectory *)pd_phys;
+}
+
+PageDirectory *clone_page_directory(PageDirectory *src)
+{
+    if (src == NULL)
+    {
+        return NULL;
+    }
+
+    // Create new page directory with kernel mappings
+    PageDirectory *new_pd = create_page_directory();
+    if (new_pd == NULL)
+    {
+        return NULL;
+    }
+
+    uint32_t new_pd_phys = (uint32_t)new_pd;
+
+    // Access source and destination via direct mapping
+    PageDirectory *src_mapped = (PageDirectory *)phys_to_virt((uint32_t)src);
+    PageDirectory *new_pd_mapped = (PageDirectory *)phys_to_virt(new_pd_phys);
+
+    // Clone user space mappings (entries 0-767)
+    for (uint32_t i = 0; i < 768; i++)
+    {
+        if (src_mapped->entries[i].value & PAGE_PRESENT)
+        {
+            // Allocate new page table
+            uint32_t pt_phys = alloc_phys_page();
+            if (pt_phys == 0)
+            {
+                free_page_directory(new_pd);
+                return NULL;
+            }
+
+            // Access both page tables via direct mapping
+            uint32_t src_pt_phys = src_mapped->entries[i].value & ~0xFFF;
+            PageTable *src_pt = (PageTable *)phys_to_virt(src_pt_phys);
+            PageTable *new_pt = (PageTable *)phys_to_virt(pt_phys);
+
+            // Copy page table entries directly
+            memcpy((void *)new_pt, (void *)src_pt, PAGE_SIZE);
+
+            // Set page directory entry
+            new_pd_mapped->entries[i].value = pt_phys | PAGE_PRESENT | PAGE_RW | PAGE_USER;
+        }
+    }
+
+    return new_pd;
+}
+
+void free_page_directory(PageDirectory *page_dir)
+{
+    if (page_dir == NULL || page_dir == &kernel_page_directory)
+    {
+        return;
+    }
+
+    uint32_t pd_phys = (uint32_t)page_dir;
+
+    // Access via direct mapping
+    PageDirectory *pd_mapped = (PageDirectory *)phys_to_virt(pd_phys);
+
+    // Free user space page tables (entries 0-767)
+    for (uint32_t i = 0; i < 768; i++)
+    {
+        if (pd_mapped->entries[i].value & PAGE_PRESENT)
+        {
+            uint32_t pt_phys = pd_mapped->entries[i].value & ~0xFFF;
+
+            // Access page table via direct mapping
+            PageTable *pt = (PageTable *)phys_to_virt(pt_phys);
+
+            // Free all physical pages in this page table
+            for (uint32_t j = 0; j < PAGE_ENTRIES; j++)
+            {
+                if (pt->entries[j].value & PAGE_PRESENT)
+                {
+                    uint32_t phys = pt->entries[j].value & ~0xFFF;
+                    free_phys_page(phys);
+                }
+            }
+
+            // Free the page table itself
+            free_phys_page(pt_phys);
+        }
+    }
+
+    // Free the page directory
+    free_phys_page(pd_phys);
+}
+
+uint32_t switch_page_directory(PageDirectory *page_dir)
+{
+    if (page_dir == NULL)
+    {
+        return 0;
+    }
+
+    // Get physical address of page directory
+    uint32_t pd_phys = (uint32_t)page_dir;
+
+    // Load CR3 with new page directory
+    __asm__ volatile("mov %0, %%cr3" : : "r"(pd_phys) : "memory");
+
+    return pd_phys;
+}
+
+uint32_t virt_to_phys(PageDirectory *page_dir, uint32_t virt_addr)
+{
+    if (page_dir == NULL)
+    {
+        page_dir = &kernel_page_directory;
+    }
+
+    uint32_t pd_idx = virt_addr >> 22;
+    uint32_t pt_idx = (virt_addr >> 12) & 0x3FF;
+    uint32_t offset = virt_addr & 0xFFF;
+
+    // Convert page_dir to virtual address if it's physical (direct mapping)
+    uint32_t pd_phys = (uint32_t)page_dir;
+    PageDirectory *pd_mapped;
+    if (pd_phys >= KERNEL_SPACE_START)
+    {
+        // Already a virtual address
+        pd_mapped = page_dir;
+    }
+    else
+    {
+        // Physical address, convert via direct mapping
+        pd_mapped = (PageDirectory *)phys_to_virt(pd_phys);
+    }
+
+    // Check if page directory entry is present
+    if (!(pd_mapped->entries[pd_idx].value & PAGE_PRESENT))
+    {
+        return 0;
+    }
+
+    // Get page table physical address and convert to virtual
+    uint32_t pt_phys = pd_mapped->entries[pd_idx].value & ~0xFFF;
+    PageTable *pt = (PageTable *)phys_to_virt(pt_phys);
+
+    // Check if page table entry is present
+    if (!(pt->entries[pt_idx].value & PAGE_PRESENT))
+    {
+        return 0;
+    }
+
+    // Get physical page and add offset
+    uint32_t phys_page = pt->entries[pt_idx].value & ~0xFFF;
+    return phys_page + offset;
+}
+
+bool map_page_in_directory(PageDirectory *page_dir, uint32_t virt_addr, uint32_t phys_addr, uint32_t flags)
+{
+    if (page_dir == NULL)
+    {
+        return false;
+    }
+
+    uint32_t pd_phys = (uint32_t)page_dir;
+    uint32_t pd_idx = virt_addr >> 22;
+    uint32_t pt_idx = (virt_addr >> 12) & 0x3FF;
+
+    // Access page directory via direct mapping
+    PageDirectory *pd_mapped = (PageDirectory *)phys_to_virt(pd_phys);
+
+    // Check if page table exists
+    if (!(pd_mapped->entries[pd_idx].value & PAGE_PRESENT))
+    {
+        // Allocate new page table
+        uint32_t pt_phys = alloc_phys_page();
+        if (pt_phys == 0)
+        {
+            return false;
+        }
+
+        // Zero it via direct mapping
+        PageTable *pt = (PageTable *)phys_to_virt(pt_phys);
+        memset((void *)pt, 0, PAGE_SIZE);
+
+        // Set page directory entry
+        pd_mapped->entries[pd_idx].value = pt_phys | PAGE_PRESENT | PAGE_RW | PAGE_USER;
+    }
+
+    // Get page table physical address and access it via direct mapping
+    uint32_t pt_phys = pd_mapped->entries[pd_idx].value & ~0xFFF;
+    PageTable *pt = (PageTable *)phys_to_virt(pt_phys);
+
+    // Set page table entry
+    pt->entries[pt_idx].value = (phys_addr & ~0xFFF) | flags;
+
+    // Invalidate TLB
+    __asm__ volatile("invlpg (%0)" : : "r"(virt_addr) : "memory");
+
+    return true;
 }

@@ -3,6 +3,20 @@
 #include "../lib/libc/libc.h"
 #include "../memory/memory.h"
 #include "../interrupt/interrupts.h"
+#include "ipc.h"
+
+/**
+ * @brief External assembly function for context switching
+ * @param prev Previous process
+ * @param next Next process
+ */
+extern void process_switch_context(Process *prev, Process *next);
+
+/**
+ * @brief External assembly function for first-time process execution
+ * @param process Process to start for the first time
+ */
+extern void process_first_run(Process *process) __attribute__((noreturn));
 
 /**
  * @brief Process table (static allocation)
@@ -116,14 +130,72 @@ static void idle_process_function(void)
     }
 }
 
+/**
+ * @brief Wrapper for process entry point (ensures proper exit)
+ */
+
+/**
+ * @brief Clean up all process resources
+ */
+static void cleanup_process(Process *process)
+{
+    if (process == NULL || process->state == PROCESS_UNUSED)
+    {
+        return;
+    }
+
+    // Clean up signal queue
+    while (process->signals.queue_head != NULL)
+    {
+        SignalQueueEntry *entry = process->signals.queue_head;
+        process->signals.queue_head = entry->next;
+        kfree(entry);
+    }
+    process->signals.queue_tail = NULL;
+    process->signals.pending_mask = 0;
+
+    // Free page directory if allocated
+    if (process->memory.page_dir != NULL)
+    {
+        free_page_directory(process->memory.page_dir);
+        process->memory.page_dir = NULL;
+    }
+
+    // Reset has_run flag
+    process->has_run = false;
+
+    // Mark as unused
+    process->state = PROCESS_UNUSED;
+    process->pid = 0;
+}
+
 void process_init(void)
 {
-    // Initialize process table
+    // Clean up existing processes if reinitializing
+    for (uint32_t i = 0; i < MAX_PROCESSES; i++)
+    {
+        if (process_table[i].state != PROCESS_UNUSED)
+        {
+            cleanup_process(&process_table[i]);
+        }
+    }
+
+    // Reset process table
     for (uint32_t i = 0; i < MAX_PROCESSES; i++)
     {
         process_table[i].state = PROCESS_UNUSED;
         process_table[i].pid = 0;
     }
+
+    // Reset global state
+    next_pid = 1;
+    current_process = NULL;
+    idle_process = NULL;
+    ready_queue_head = NULL;
+    ready_queue_tail = NULL;
+
+    // Initialize IPC subsystem (socket communication helpers)
+    ipc_init();
 
     // Create idle process (PID 0)
     idle_process = process_create(idle_process_function, "idle", 0);
@@ -208,21 +280,56 @@ Process *process_create(void (*entry_point)(void), const char *name, uint32_t ui
     process->memory.stack_start = 0x02000000; // Stack at 32MB
     process->memory.stack_size = USER_STACK_SIZE;
 
-    // Map stack
-    map_page(process->memory.stack_start, stack_phys, PAGE_PRESENT | PAGE_RW | PAGE_USER);
+    // Create page directory for this process
+    process->memory.page_dir = create_page_directory();
+    if (process->memory.page_dir == NULL)
+    {
+        kfree(process);
+        return NULL;
+    }
 
-    // Map heap
-    map_page(process->memory.heap_start, heap_phys, PAGE_PRESENT | PAGE_RW | PAGE_USER);
+    // Map stack in process page directory
+    if (!map_page_in_directory(process->memory.page_dir, process->memory.stack_start, stack_phys,
+                               PAGE_PRESENT | PAGE_RW | PAGE_USER))
+    {
+        free_page_directory(process->memory.page_dir);
+        kfree(process);
+        return NULL;
+    }
 
-    // Initialize context
+    // Map heap in process page directory
+    if (!map_page_in_directory(process->memory.page_dir, process->memory.heap_start, heap_phys,
+                               PAGE_PRESENT | PAGE_RW | PAGE_USER))
+    {
+        free_page_directory(process->memory.page_dir);
+        kfree(process);
+        return NULL;
+    }
+
+    // Initialize context for FIRST run
+    // The context will be properly saved when the process yields or is preempted
     process->context.eip = (uint32_t)entry_point;
-    process->context.esp = process->memory.stack_start + process->memory.stack_size - 4;
+    process->context.esp = process->memory.stack_start + process->memory.stack_size - 16; // Leave space for alignment
     process->context.ebp = process->context.esp;
-    process->context.eflags = 0x202; // Interrupts enabled
-    process->context.cr3 = 0;        // Use kernel page directory for now
+    process->context.eflags = 0x202;                           // Interrupts enabled (IF bit)
+    process->context.cr3 = (uint32_t)process->memory.page_dir; // Use process page directory
+
+    // Initialize general purpose registers to zero
+    process->context.eax = 0;
+    process->context.ebx = 0;
+    process->context.ecx = 0;
+    process->context.edx = 0;
+    process->context.esi = 0;
+    process->context.edi = 0;
 
     // Initialize signal info
     memset(&process->signals, 0, sizeof(SignalInfo));
+
+    // Initialize IPC channels (socket communication helpers)
+    for (uint32_t i = 0; i < 8; i++)
+    {
+        process->ipc_channels[i] = -1; // No channels initially
+    }
 
     // No parent/children initially
     process->parent = NULL;
@@ -230,6 +337,7 @@ Process *process_create(void (*entry_point)(void), const char *name, uint32_t ui
     process->sibling_next = NULL;
     process->exit_code = 0;
     process->cpu_time = 0;
+    process->has_run = false;
 
     // Add to ready queue
     add_to_ready_queue(process);
@@ -263,6 +371,9 @@ Process *process_fork(Process *parent)
     child->children = NULL;
     child->sibling_next = NULL;
 
+    // Reset has_run flag (child hasn't run yet)
+    child->has_run = false;
+
     // Set parent relationship
     child->parent = parent;
 
@@ -282,6 +393,7 @@ Process *process_fork(Process *parent)
     }
 
     // Copy memory (shallow copy for now, should implement COW)
+    // TODO: Clone page directory when properly implemented
     if (!process_copy_memory(child, parent))
     {
         printk("Failed to copy memory for forked process\n");
@@ -385,16 +497,18 @@ int32_t process_wait(Process *parent, int32_t pid, int32_t *exit_code)
             else
             {
                 Process *prev = parent->children;
-                while (prev->sibling_next != child)
+                while (prev != NULL && prev->sibling_next != child)
                 {
                     prev = prev->sibling_next;
                 }
-                prev->sibling_next = child->sibling_next;
+                if (prev != NULL)
+                {
+                    prev->sibling_next = child->sibling_next;
+                }
             }
 
-            // Free process resources
-            child->state = PROCESS_UNUSED;
-            child->pid = 0;
+            // Clean up child resources before marking as unused
+            cleanup_process(child);
 
             printk("Process %u reaped child %u\n", parent->pid, child_pid);
             return child_pid;
@@ -636,13 +750,27 @@ bool process_copy_memory(Process *dest, Process *src)
         return false;
     }
 
-    // Copy memory layout
-    memcpy(&dest->memory, &src->memory, sizeof(ProcessMemory));
+    // Clone the page directory from parent
+    dest->memory.page_dir = clone_page_directory(src->memory.page_dir);
+    if (dest->memory.page_dir == NULL)
+    {
+        printk("[PROCESS] Failed to clone page directory for PID %u\n", dest->pid);
+        return false;
+    }
 
-    // For now, shallow copy (should implement COW - Copy-On-Write)
-    // In a real implementation, we would:
-    // 1. Mark pages as read-only in both parent and child
-    // 2. On write, trap and copy the page (COW)
+    // Copy memory layout
+    dest->memory.code_start = src->memory.code_start;
+    dest->memory.code_size = src->memory.code_size;
+    dest->memory.data_start = src->memory.data_start;
+    dest->memory.data_size = src->memory.data_size;
+    dest->memory.heap_start = src->memory.heap_start;
+    dest->memory.heap_size = src->memory.heap_size;
+    dest->memory.heap_break = src->memory.heap_break;
+    dest->memory.stack_start = src->memory.stack_start;
+    dest->memory.stack_size = src->memory.stack_size;
+
+    // Update CR3 in context
+    dest->context.cr3 = (uint32_t)dest->memory.page_dir;
 
     return true;
 }
@@ -692,7 +820,7 @@ void process_schedule(void)
     remove_from_ready_queue(next);
     next->state = PROCESS_RUNNING;
 
-    // Switch to next process
+    // Switch to next process with full context switching
     Process *prev = current_process;
     current_process = next;
 
@@ -709,23 +837,22 @@ void process_switch(Process *prev, Process *next)
         return;
     }
 
-    // Save previous context (if any)
-    if (prev != NULL)
-    {
-        // Context is saved by interrupt handler
-    }
-
-    // Load next context
-    // This would be implemented in assembly
-    // For now, just update the current process pointer
+    // Update current process pointer
     current_process = next;
 
-    // TODO: Implement context switch in assembly
-    // __asm__ volatile(
-    //     "mov %0, %%esp\n"
-    //     "mov %1, %%ebp\n"
-    //     "jmp *%2\n"
-    //     :
-    //     : "r"(next->context.esp), "r"(next->context.ebp), "r"(next->context.eip)
-    // );
+    // Check if this is the first time this process runs
+    if (!next->has_run)
+    {
+        // First time running this process - use special first_run function
+        // This function doesn't return (it jumps directly to the process)
+        // printk("[PROCESS] First run of process %u (%s)\n", next->pid, next->name);
+        next->has_run = true;
+        process_first_run(next);
+        // Never reached
+    }
+    else
+    {
+        // Normal context switch for already-running process
+        process_switch_context(prev, next);
+    }
 }

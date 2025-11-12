@@ -35,12 +35,12 @@
  */
 typedef enum ProcessState
 {
-    PROCESS_UNUSED = 0,   ///< Process slot is free
-    PROCESS_READY = 1,    ///< Process is ready to run
-    PROCESS_RUNNING = 2,  ///< Process is currently running
-    PROCESS_BLOCKED = 3,  ///< Process is waiting (sleep, I/O, etc.)
-    PROCESS_ZOMBIE = 4,   ///< Process has exited but not yet reaped
-    PROCESS_THREAD = 5    ///< Process is a thread
+    PROCESS_UNUSED = 0,  ///< Process slot is free
+    PROCESS_READY = 1,   ///< Process is ready to run
+    PROCESS_RUNNING = 2, ///< Process is currently running
+    PROCESS_BLOCKED = 3, ///< Process is waiting (sleep, I/O, etc.)
+    PROCESS_ZOMBIE = 4,  ///< Process has exited but not yet reaped
+    PROCESS_THREAD = 5   ///< Process is a thread
 } ProcessState;
 
 /**
@@ -48,10 +48,10 @@ typedef enum ProcessState
  */
 typedef struct ProcessContext
 {
-    uint32_t eip;  ///< Instruction pointer
-    uint32_t esp;  ///< Stack pointer
-    uint32_t ebp;  ///< Base pointer
-    uint32_t eax;  ///< General purpose registers
+    uint32_t eip; ///< Instruction pointer
+    uint32_t esp; ///< Stack pointer
+    uint32_t ebp; ///< Base pointer
+    uint32_t eax; ///< General purpose registers
     uint32_t ebx;
     uint32_t ecx;
     uint32_t edx;
@@ -66,16 +66,16 @@ typedef struct ProcessContext
  */
 typedef struct ProcessMemory
 {
-    uint32_t stack_start;      ///< Virtual address of stack start
-    uint32_t stack_size;       ///< Size of stack in bytes
-    uint32_t heap_start;       ///< Virtual address of heap start
-    uint32_t heap_size;        ///< Size of heap in bytes
-    uint32_t heap_break;       ///< Current heap break (for sbrk/brk)
-    uint32_t code_start;       ///< Virtual address of code segment
-    uint32_t code_size;        ///< Size of code in bytes
-    uint32_t data_start;       ///< Virtual address of data segment (BSS + data)
-    uint32_t data_size;        ///< Size of data in bytes
-    PageDirectory *page_dir;   ///< Process page directory
+    uint32_t stack_start;    ///< Virtual address of stack start
+    uint32_t stack_size;     ///< Size of stack in bytes
+    uint32_t heap_start;     ///< Virtual address of heap start
+    uint32_t heap_size;      ///< Size of heap in bytes
+    uint32_t heap_break;     ///< Current heap break (for sbrk/brk)
+    uint32_t code_start;     ///< Virtual address of code segment
+    uint32_t code_size;      ///< Size of code in bytes
+    uint32_t data_start;     ///< Virtual address of data segment (BSS + data)
+    uint32_t data_size;      ///< Size of data in bytes
+    PageDirectory *page_dir; ///< Process page directory
 } ProcessMemory;
 
 /**
@@ -83,9 +83,9 @@ typedef struct ProcessMemory
  */
 typedef struct SignalQueueEntry
 {
-    uint32_t signal;                   ///< Signal number
-    interrupt_frame_t frame;           ///< Saved interrupt frame
-    struct SignalQueueEntry *next;     ///< Next signal in queue
+    uint32_t signal;               ///< Signal number
+    interrupt_frame_t frame;       ///< Saved interrupt frame
+    struct SignalQueueEntry *next; ///< Next signal in queue
 } SignalQueueEntry;
 
 /**
@@ -105,19 +105,21 @@ typedef struct SignalInfo
  */
 typedef struct Process
 {
-    uint32_t pid;                     ///< Process ID (unique identifier)
-    ProcessState state;               ///< Current process state
-    uint32_t uid;                     ///< User ID (owner)
-    uint32_t priority;                ///< Scheduling priority (0 = highest)
-    ProcessContext context;           ///< Saved context for task switching
-    ProcessMemory memory;             ///< Memory layout and page directory
-    SignalInfo signals;               ///< Signal handlers and queue
-    struct Process *parent;           ///< Pointer to parent process
-    struct Process *children;         ///< Linked list of children
-    struct Process *sibling_next;     ///< Next sibling in parent's children list
-    int32_t exit_code;                ///< Exit code (for zombie processes)
-    uint32_t cpu_time;                ///< CPU time consumed (in ticks)
-    char name[32];                    ///< Process name for debugging
+    uint32_t pid;                 ///< Process ID (unique identifier)
+    ProcessState state;           ///< Current process state
+    uint32_t uid;                 ///< User ID (owner)
+    uint32_t priority;            ///< Scheduling priority (0 = highest)
+    ProcessContext context;       ///< Saved context for task switching
+    ProcessMemory memory;         ///< Memory layout and page directory
+    SignalInfo signals;           ///< Signal handlers and queue
+    struct Process *parent;       ///< Pointer to parent process
+    struct Process *children;     ///< Linked list of children
+    struct Process *sibling_next; ///< Next sibling in parent's children list
+    int32_t exit_code;            ///< Exit code (for zombie processes)
+    uint32_t cpu_time;            ///< CPU time consumed (in ticks)
+    bool has_run;                 ///< True if process has been executed at least once
+    int32_t ipc_channels[8];      ///< IPC channel IDs (helper for socket communication)
+    char name[32];                ///< Process name for debugging
 } Process;
 
 /**

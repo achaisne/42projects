@@ -14,6 +14,8 @@
 #include "interrupts/interrupt_test.h"
 #include "interrupts/exception_test.h"
 #include "process/process_test.h"
+#include "process/page_directory_test.h"
+#include "process/multitasking_test.h"
 #include "syscalls/syscall_test.h"
 
 /**

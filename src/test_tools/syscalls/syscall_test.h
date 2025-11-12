@@ -4,10 +4,18 @@
 #include <stdbool.h>
 
 /**
- * @brief Test the system call infrastructure
- * 
- * This function tests the syscall mechanism by calling various syscalls
- * directly through the INT 0x80 interface.
+ * @brief Test the complete system call infrastructure
+ *
+ * This function tests all syscalls including:
+ * - sys_write: Write to file descriptors
+ * - sys_read: Read from file descriptors
+ * - Invalid syscall handling
+ * - getpid: Get process ID
+ * - getuid: Get user ID
+ * - getppid: Get parent process ID
+ * - signal: Register signal handler
+ * - kill: Send signal to process
+ * - sbrk: Increase program data space
  */
 void test_syscalls(void);
 

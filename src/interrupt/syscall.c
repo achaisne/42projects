@@ -2,6 +2,8 @@
 #include "printk.h"
 #include "libc.h"
 #include "output.h"
+#include "../process/process.h"
+#include "../process/syscall_helpers.h"
 
 static syscall_fn_t syscall_table[MAX_SYSCALLS];
 
@@ -9,21 +11,11 @@ static syscall_fn_t syscall_table[MAX_SYSCALLS];
  * @brief System call: exit
  * @param frame Interrupt frame (status in EBX)
  * @return Does not return
- *
- * Note: Currently just halts the system as we don't have process management yet
  */
 static int32_t sys_exit(interrupt_frame_t *frame)
 {
     int32_t status = (int32_t)frame->ebx;
-    printk("sys_exit called with status: %d\n", status);
-    printk("System halted (process management not yet implemented)\n");
-
-    while (1)
-    {
-        __asm__ volatile("cli\n\t"
-                         "hlt");
-    }
-
+    sys_exit_helper(status);
     return 0; // Never reached
 }
 
@@ -109,6 +101,149 @@ static int32_t sys_close(interrupt_frame_t *frame)
 }
 
 /**
+ * @brief System call: fork
+ * @param frame Interrupt frame
+ * @return PID of child in parent, 0 in child, -1 on error
+ */
+static int32_t sys_fork(interrupt_frame_t *frame)
+{
+    (void)frame;
+    return sys_fork_helper();
+}
+
+/**
+ * @brief System call: wait (waitpid)
+ * @param frame Interrupt frame (pid in EBX, status pointer in ECX)
+ * @return PID of exited child, -1 on error
+ */
+static int32_t sys_wait(interrupt_frame_t *frame)
+{
+    int32_t pid = (int32_t)frame->ebx;
+    int32_t *status = (int32_t *)frame->ecx;
+    return sys_wait_helper(pid, status);
+}
+
+/**
+ * @brief System call: getpid
+ * @param frame Interrupt frame
+ * @return Current process PID
+ */
+static int32_t sys_getpid(interrupt_frame_t *frame)
+{
+    (void)frame;
+    return sys_getpid_helper();
+}
+
+/**
+ * @brief System call: getppid
+ * @param frame Interrupt frame
+ * @return Parent process PID
+ */
+static int32_t sys_getppid(interrupt_frame_t *frame)
+{
+    (void)frame;
+    return sys_getppid_helper();
+}
+
+/**
+ * @brief System call: getuid
+ * @param frame Interrupt frame
+ * @return User ID
+ */
+static int32_t sys_getuid(interrupt_frame_t *frame)
+{
+    (void)frame;
+    return (int32_t)sys_getuid_helper();
+}
+
+/**
+ * @brief System call: kill
+ * @param frame Interrupt frame (pid in EBX, signal in ECX)
+ * @return 0 on success, -1 on error
+ */
+static int32_t sys_kill(interrupt_frame_t *frame)
+{
+    int32_t pid = (int32_t)frame->ebx;
+    uint32_t sig = frame->ecx;
+    return sys_kill_helper(pid, sig);
+}
+
+/**
+ * @brief System call: signal
+ * @param frame Interrupt frame (signum in EBX, handler in ECX)
+ * @return 0 on success, -1 on error
+ */
+static int32_t sys_signal(interrupt_frame_t *frame)
+{
+    uint32_t signum = frame->ebx;
+    signal_handler_t handler = (signal_handler_t)frame->ecx;
+    return sys_signal_helper(signum, handler);
+}
+
+/**
+ * @brief System call: sbrk
+ * @param frame Interrupt frame (increment in EBX)
+ * @return Previous break on success, -1 on error
+ */
+static int32_t sys_sbrk(interrupt_frame_t *frame)
+{
+    int32_t increment = (int32_t)frame->ebx;
+    void *result = sys_sbrk_helper(increment);
+    return (int32_t)result;
+}
+
+/**
+ * @brief System call: brk
+ * @param frame Interrupt frame (addr in EBX)
+ * @return 0 on success, -1 on error
+ */
+static int32_t sys_brk(interrupt_frame_t *frame)
+{
+    void *addr = (void *)frame->ebx;
+
+    // For now, brk uses sbrk internally
+    Process *current = process_current();
+    if (current == NULL)
+    {
+        return -1;
+    }
+
+    uint32_t current_break = current->memory.heap_break;
+    int32_t increment = (int32_t)((uint32_t)addr - current_break);
+
+    void *result = sys_sbrk_helper(increment);
+    return (result == (void *)-1) ? -1 : 0;
+}
+
+/**
+ * @brief System call: mmap
+ * @param frame Interrupt frame (addr in EBX, length in ECX, prot in EDX, flags in ESI)
+ * @return Mapped address on success, -1 on error
+ */
+static int32_t sys_mmap(interrupt_frame_t *frame)
+{
+    void *addr = (void *)frame->ebx;
+    uint32_t length = frame->ecx;
+    int32_t prot = (int32_t)frame->edx;
+    int32_t flags = (int32_t)frame->esi;
+
+    void *result = sys_mmap_helper(addr, length, prot, flags);
+    return (int32_t)result;
+}
+
+/**
+ * @brief System call: munmap
+ * @param frame Interrupt frame (addr in EBX, length in ECX)
+ * @return 0 on success, -1 on error
+ */
+static int32_t sys_munmap(interrupt_frame_t *frame)
+{
+    void *addr = (void *)frame->ebx;
+    uint32_t length = frame->ecx;
+    return sys_munmap_helper(addr, length);
+}
+
+/**
  * @brief Invalid system call handler
  * @param frame Interrupt frame
  * @return -1 (error)
@@ -168,13 +303,26 @@ void init_syscall(void)
 
     // Register base syscall implementations
     syscall_table[SYS_EXIT] = sys_exit;
+    syscall_table[SYS_FORK] = sys_fork;
     syscall_table[SYS_READ] = sys_read;
     syscall_table[SYS_WRITE] = sys_write;
     syscall_table[SYS_OPEN] = sys_open;
     syscall_table[SYS_CLOSE] = sys_close;
+    syscall_table[SYS_WAIT] = sys_wait;
+    syscall_table[SYS_GETPID] = sys_getpid;
+    syscall_table[SYS_GETUID] = sys_getuid;
+    syscall_table[SYS_KILL] = sys_kill;
+    syscall_table[SYS_SIGNAL] = sys_signal;
+    syscall_table[SYS_BRK] = sys_brk;
+    syscall_table[SYS_GETPPID] = sys_getppid;
+    syscall_table[SYS_SBRK] = sys_sbrk;
+    syscall_table[SYS_MMAP] = sys_mmap;
+    syscall_table[SYS_MUNMAP] = sys_munmap;
 
     // Register the syscall handler for interrupt 0x80
     set_idt_handler(0x80, syscall_handler);
 
     printk("System calls initialized (INT 0x80)\n");
+    printk("  Registered syscalls: exit, fork, read, write, open, close, wait\n");
+    printk("  getpid, getuid, kill, signal, brk, sbrk, mmap, munmap, getppid\n");
 }

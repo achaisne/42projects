@@ -197,6 +197,9 @@ void printk(const char *fmt, ...)
         case 'x':
             print_hex(va_arg(args, uint32_t), prefix, padding);
             break;
+        case 'p':
+            print_hex((uint32_t)va_arg(args, void *), 1, 8);
+            break;
         case '%':
             print_char('%');
             break;

@@ -179,6 +179,15 @@ void kernel_panic(const char *msg, bool fatal)
     }
 }
 
+void sandbox_test()
+{
+    // printk("\n[SANDBOX TEST] Testing memory allocator behavior\n");
+    // printk("=================================================\n\n");
+
+    // printk("\n[SANDBOX TEST] All tests completed\n");
+    // printk("=================================================\n\n");
+}
+
 /**
  * @brief Main entry point for the kernel
  */
@@ -201,5 +210,8 @@ void kernel_main()
     tty_init();
     tty_switch(0);
     tty_refresh();
+
+    sandbox_test();
+
     shell_run();
 }

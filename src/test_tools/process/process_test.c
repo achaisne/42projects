@@ -148,14 +148,27 @@ void test_process_wait(void)
     {
         parent->children = child;
     }
+    else
+    {
+        // Add to end of children list
+        Process *sibling = parent->children;
+        while (sibling->sibling_next != NULL)
+        {
+            sibling = sibling->sibling_next;
+        }
+        sibling->sibling_next = child;
+    }
+    child->sibling_next = NULL;
 
     printk("Created parent (PID: %u) and child (PID: %u)\n", parent->pid, child->pid);
 
     // Save child PID before exit (process_wait will clear it)
     uint32_t expected_pid = child->pid;
 
-    // Simulate child exit
-    process_exit(child, 42);
+    // Manually set child as zombie (simulating exit without scheduling)
+    child->exit_code = 42;
+    child->state = PROCESS_ZOMBIE;
+    printk("Process %u exiting with code 42\n", child->pid);
 
     // Parent waits for child
     int32_t status = 0;
