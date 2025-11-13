@@ -26,3 +26,9 @@ void output_write_buf(const char *buf, uint32_t len);
  * @param s Null-terminated string to write
  */
 void output_write_line(const char *s);
+
+/**
+ * @brief Erase the last character on all output devices (backspace)
+ * Sends the backspace sequence to properly erase a character on both TTY and UART
+ */
+void output_backspace(void);

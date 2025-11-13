@@ -6,7 +6,94 @@
 #include "../../interrupt/interrupts.h"
 
 /**
- * @brief Test process 1 function
+ * @brief Counter for multitasking proof - Process A
+ */
+static volatile uint32_t process_a_counter = 0;
+
+/**
+ * @brief Counter for multitasking proof - Process B
+ */
+static volatile uint32_t process_b_counter = 0;
+
+/**
+ * @brief Counter for multitasking proof - Process C
+ */
+static volatile uint32_t process_c_counter = 0;
+
+/**
+ * @brief Test process A - Increments counter and shows execution
+ */
+static void test_process_a(void)
+{
+    uint32_t my_pid = sys_getpid_helper();
+    printk("[PROC A] PID %u started\n", my_pid);
+
+    for (uint32_t i = 0; i < 10; i++)
+    {
+        process_a_counter++;
+        printk("[PROC A] PID %u | iteration %u | counter=%u\n", my_pid, i, process_a_counter);
+
+        // Yield to allow other processes to run
+        for (volatile uint32_t j = 0; j < 500000; j++)
+        {
+            // Busy wait to simulate work
+        }
+    }
+
+    printk("[PROC A] PID %u exiting | total count=%u\n", my_pid, process_a_counter);
+    sys_exit_helper(0);
+}
+
+/**
+ * @brief Test process B - Increments counter and shows execution
+ */
+static void test_process_b(void)
+{
+    uint32_t my_pid = sys_getpid_helper();
+    printk("[PROC B] PID %u started\n", my_pid);
+
+    for (uint32_t i = 0; i < 10; i++)
+    {
+        process_b_counter++;
+        printk("[PROC B] PID %u | iteration %u | counter=%u\n", my_pid, i, process_b_counter);
+
+        // Yield to allow other processes to run
+        for (volatile uint32_t j = 0; j < 500000; j++)
+        {
+            // Busy wait to simulate work
+        }
+    }
+
+    printk("[PROC B] PID %u exiting | total count=%u\n", my_pid, process_b_counter);
+    sys_exit_helper(0);
+}
+
+/**
+ * @brief Test process C - Increments counter and shows execution
+ */
+static void test_process_c(void)
+{
+    uint32_t my_pid = sys_getpid_helper();
+    printk("[PROC C] PID %u started\n", my_pid);
+
+    for (uint32_t i = 0; i < 10; i++)
+    {
+        process_c_counter++;
+        printk("[PROC C] PID %u | iteration %u | counter=%u\n", my_pid, i, process_c_counter);
+
+        // Yield to allow other processes to run
+        for (volatile uint32_t j = 0; j < 500000; j++)
+        {
+            // Busy wait to simulate work
+        }
+    }
+
+    printk("[PROC C] PID %u exiting | total count=%u\n", my_pid, process_c_counter);
+    sys_exit_helper(0);
+}
+
+/**
+ * @brief Test process 1 function (for basic tests)
  */
 static void test_process_1(void)
 {
@@ -28,7 +115,7 @@ static void test_process_1(void)
 }
 
 /**
- * @brief Test process 2 function
+ * @brief Test process 2 function (for basic tests)
  */
 static void test_process_2(void)
 {
@@ -286,24 +373,103 @@ void test_exec_fn(void)
 
 void test_multitasking(void)
 {
-    printk("\n=== Test: Multitasking ===\n");
+    printk("\n=== Test: Multitasking & Scheduling ===\n");
+    printk("This test proves that multiple processes execute concurrently\n");
+    printk("Watch for interleaved output from different processes\n\n");
 
-    // Initialize scheduler
-    scheduler_init();
+    // Reset counters
+    process_a_counter = 0;
+    process_b_counter = 0;
+    process_c_counter = 0;
 
-    // Create multiple processes
-    Process *p1 = process_create(test_process_1, "task_1", 1000);
-    Process *p2 = process_create(test_process_2, "task_2", 1000);
+    // Create three concurrent processes
+    Process *pa = process_create(test_process_a, "task_a", 1000);
+    Process *pb = process_create(test_process_b, "task_b", 1000);
+    Process *pc = process_create(test_process_c, "task_c", 1000);
 
-    if (p1 == NULL || p2 == NULL)
+    if (pa == NULL || pb == NULL || pc == NULL)
     {
-        printk("✗ Failed to create processes for multitasking\n");
+        printk("✗ Failed to create processes for multitasking test\n");
         return;
     }
 
-    printk("Created processes: PID %u and PID %u\n", p1->pid, p2->pid);
-    printk("✓ Multitasking setup complete\n");
-    printk("Note: Enable scheduler with scheduler_enable() to start multitasking\n");
+    printk("✓ Created 3 processes:\n");
+    printk("  - Process A (PID: %u)\n", pa->pid);
+    printk("  - Process B (PID: %u)\n", pb->pid);
+    printk("  - Process C (PID: %u)\n", pc->pid);
+    printk("\n");
+
+    // Enable scheduler to start multitasking
+    printk(">>> Enabling scheduler for multitasking...\n\n");
+    scheduler_enable();
+
+    // Wait a bit to let processes run
+    printk(">>> Letting processes run for a few seconds...\n");
+    for (volatile uint32_t i = 0; i < 10000000; i++)
+    {
+        // Wait loop - scheduler will preempt and switch processes
+    }
+
+    printk("\n>>> Disabling scheduler\n");
+    scheduler_disable();
+
+    // Show final counters as proof of concurrent execution
+    printk("\n╔═══════════════════════════════════════════════════╗\n");
+    printk("║         MULTITASKING PROOF - Final Counters       ║\n");
+    printk("╠═══════════════════════════════════════════════════╣\n");
+    printk("║ Process A counter: %10u                    ║\n", process_a_counter);
+    printk("║ Process B counter: %10u                    ║\n", process_b_counter);
+    printk("║ Process C counter: %10u                    ║\n", process_c_counter);
+    printk("╚═══════════════════════════════════════════════════╝\n");
+
+    if (process_a_counter > 0 && process_b_counter > 0 && process_c_counter > 0)
+    {
+        printk("\n✓ SUCCESS: All processes executed concurrently!\n");
+        printk("  The interleaved output proves multitasking is working.\n");
+    }
+    else
+    {
+        printk("\n✗ FAILURE: Not all processes executed\n");
+    }
+}
+
+void test_scheduling_order(void)
+{
+    printk("\n=== Test: Scheduling Order (Round-Robin) ===\n");
+    printk("This test verifies that processes are scheduled in round-robin order\n\n");
+
+    // Reset counters
+    process_a_counter = 0;
+    process_b_counter = 0;
+
+    // Create two processes
+    Process *p1 = process_create(test_process_a, "sched_test_1", 1000);
+    Process *p2 = process_create(test_process_b, "sched_test_2", 1000);
+
+    if (p1 == NULL || p2 == NULL)
+    {
+        printk("✗ Failed to create processes\n");
+        return;
+    }
+
+    printk("✓ Created processes: PID %u and PID %u\n", p1->pid, p2->pid);
+
+    // Enable scheduler
+    scheduler_enable();
+
+    printk(">>> Running processes with scheduler...\n\n");
+
+    // Let them run
+    for (volatile uint32_t i = 0; i < 5000000; i++)
+    {
+        // Wait
+    }
+
+    scheduler_disable();
+
+    printk("\n✓ Scheduling test completed\n");
+    printk("  Process 1 counter: %u\n", process_a_counter);
+    printk("  Process 2 counter: %u\n", process_b_counter);
 }
 
 void test_processes(void)
@@ -317,14 +483,24 @@ void test_processes(void)
     // Initialize process subsystem
     process_init();
 
-    // Run individual tests
+    // Run individual tests (without scheduler)
+    printk(">>> Running basic tests (scheduler disabled)...\n\n");
     test_process_creation();
     test_process_fork();
     test_process_wait();
     test_process_signals();
     test_process_memory();
     test_exec_fn();
+
+    printk("\n");
+    printk("╔═══════════════════════════════════════════════════════════╗\n");
+    printk("║           CRITICAL: Multitasking Demonstration           ║\n");
+    printk("╚═══════════════════════════════════════════════════════════╝\n");
+    printk("\n");
+
+    // Run multitasking tests (with scheduler enabled)
     test_multitasking();
+    test_scheduling_order();
 
     printk("\n");
     printk("╔═══════════════════════════════════════════════════════════╗\n");

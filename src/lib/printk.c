@@ -5,8 +5,18 @@
 
 static void print_char(uint8_t c)
 {
-    tty_putc(c);
-    uart_write_char(c);
+    if (c == '\b')
+    {
+        // Backspace: just move cursor back on TTY, send \b to UART
+        // The caller is responsible for the erase sequence (\b space \b)
+        tty_backspace();
+        uart_write_char('\b');
+    }
+    else
+    {
+        tty_putc(c);
+        uart_write_char(c);
+    }
 }
 
 static void print_str(const char *s)

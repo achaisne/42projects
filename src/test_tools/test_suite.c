@@ -17,23 +17,26 @@ void test_list_suites(void)
     printk("\n");
 
     printk("Memory Management Tests:\n");
-    printk("  • test-memory       : Physical/virtual memory\n");
-    printk("  • test-alloc        : Kmalloc/vmalloc allocators\n");
+    printk("  • test-memory       : Physical/virtual memory & allocators\n");
     printk("\n");
 
     printk("Interrupt & Exception Tests:\n");
-    printk("  • test-interrupts   : IRQ handling and signals\n");
+    printk("  • test-interrupts   : IRQ handling\n");
     printk("  • test-exceptions   : CPU exception handling\n");
+    printk("  • test-signals      : Signal system\n");
     printk("\n");
 
     printk("Process Management Tests:\n");
-    printk("  • test-process      : Process creation and management\n");
+    printk("  • test-processes    : Process creation, scheduling & multitasking\n");
     printk("  • test-page-dir     : Page directory isolation and switching\n");
-    printk("  • test-scheduler    : Scheduler and round-robin multitasking\n");
     printk("\n");
 
     printk("System Call Tests:\n");
     printk("  • test-syscalls     : System call infrastructure\n");
+    printk("\n");
+
+    printk("Compliance Tests:\n");
+    printk("  • test-kfs5         : KFS-5 specification compliance\n");
     printk("\n");
 
     printk("Comprehensive Tests:\n");
@@ -58,13 +61,12 @@ void test_all(void)
     test_gdt();
     test_stack();
     run_memory_tests();
-    memory_allocator_test_run();
     test_processes();
-    test_page_directories(); // Re-enabled with direct mapping (phys_to_virt)
-    test_scheduler();
+    test_page_directories();
     test_signal_system();
     test_exceptions();
     test_syscalls();
+    test_kfs5_compliance();
 
     printk("\n");
     printk("╔════════════════════════════════════════╗\n");
@@ -75,13 +77,12 @@ void test_all(void)
     printk("Summary:\n");
     printk("  ✓ GDT Tests\n");
     printk("  ✓ Stack Tests\n");
-    printk("  ✓ Memory Tests\n");
-    printk("  ✓ Allocator Tests\n");
-    printk("  ✓ Process Tests\n");
+    printk("  ✓ Memory & Allocator Tests\n");
+    printk("  ✓ Process & Scheduling Tests\n");
     printk("  ✓ Page Directory Tests\n");
-    printk("  ✓ Scheduler Tests\n");
-    printk("  ✓ Signal/Interrupt Tests\n");
+    printk("  ✓ Signal System Tests\n");
     printk("  ✓ Exception Tests\n");
     printk("  ✓ System Call Tests\n");
+    printk("  ✓ KFS-5 Compliance Tests\n");
     printk("\n");
 }

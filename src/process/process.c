@@ -84,7 +84,7 @@ static void add_to_ready_queue(Process *process)
  * @brief Remove process from ready queue
  * @param process Process to remove
  */
-static void remove_from_ready_queue(Process *process)
+void remove_from_ready_queue(Process *process)
 {
     if (ready_queue_head == NULL)
     {
@@ -206,7 +206,12 @@ void process_init(void)
     }
 
     idle_process->pid = 0;
-    idle_process->priority = 255; // Lowest priority
+    idle_process->priority = 255;          // Lowest priority
+    idle_process->state = PROCESS_RUNNING; // Idle is always running when no other process is ready
+
+    // Remove idle from ready queue (it should never be in the queue)
+    remove_from_ready_queue(idle_process);
+
     current_process = idle_process;
 
     printk("Process subsystem initialized (idle PID: %u)\n", idle_process->pid);
@@ -480,7 +485,7 @@ int32_t process_wait(Process *parent, int32_t pid, int32_t *exit_code)
     Process *child = parent->children;
     while (child != NULL)
     {
-        if ((pid == -1 || child->pid == (uint32_t)pid) && child->state == PROCESS_ZOMBIE)
+        if ((pid == -1 || (int32_t)child->pid == pid) && child->state == PROCESS_ZOMBIE)
         {
             // Found zombie child
             uint32_t child_pid = child->pid;
@@ -488,6 +493,9 @@ int32_t process_wait(Process *parent, int32_t pid, int32_t *exit_code)
             {
                 *exit_code = child->exit_code;
             }
+
+            // Remove from ready queue if still there (shouldn't be, but just in case)
+            remove_from_ready_queue(child);
 
             // Remove from parent's children list
             if (parent->children == child)
@@ -511,7 +519,7 @@ int32_t process_wait(Process *parent, int32_t pid, int32_t *exit_code)
             cleanup_process(child);
 
             printk("Process %u reaped child %u\n", parent->pid, child_pid);
-            return child_pid;
+            return (int32_t)child_pid;
         }
         child = child->sibling_next;
     }
@@ -800,24 +808,30 @@ void process_schedule(void)
     // Simple round-robin scheduler
     if (ready_queue_head == NULL)
     {
-        // No process ready, run idle
-        current_process = idle_process;
+        // No process ready, continue with current or switch to idle
+        if (current_process == NULL || current_process->state != PROCESS_RUNNING)
+        {
+            current_process = idle_process;
+            if (idle_process != NULL)
+            {
+                idle_process->state = PROCESS_RUNNING;
+            }
+        }
         return;
     }
 
     // Get next process from queue
     Process *next = ready_queue_head;
+    remove_from_ready_queue(next);
 
-    // If current process is still ready, add it to end of queue
-    if (current_process != NULL && current_process->state == PROCESS_RUNNING)
+    // If current process is still running and not the idle process, put it back in queue
+    if (current_process != NULL && current_process != idle_process && current_process->state == PROCESS_RUNNING)
     {
         current_process->state = PROCESS_READY;
-        remove_from_ready_queue(current_process);
         add_to_ready_queue(current_process);
     }
 
-    // Remove next from queue and set as current
-    remove_from_ready_queue(next);
+    // Set next process as running
     next->state = PROCESS_RUNNING;
 
     // Switch to next process with full context switching

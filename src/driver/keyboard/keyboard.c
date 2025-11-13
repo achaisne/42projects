@@ -3,6 +3,7 @@
 #include "UART.h"
 #include "pic.h"
 #include "vectors_references.h"
+#include "keyboard_config.h"
 
 static void keyboard_interrupt_handler(interrupt_frame_t *frame);
 
@@ -33,6 +34,10 @@ void keyboard_init()
 {
     ps2_init();
     uart_init();
+
+    // Auto-detect and set keyboard layout
+    keyboard_autodetect_layout();
+
     set_idt_handler(IRQ_KEYBOARD, keyboard_interrupt_handler);
     set_idt_handler(IRQ_SERIAL1, keyboard_interrupt_handler);
     pic_enable_irq(1);

@@ -42,3 +42,8 @@ void test_exec_fn(void);
  * @brief Test multitasking/scheduling
  */
 void test_multitasking(void);
+
+/**
+ * @brief Test scheduling order (round-robin)
+ */
+void test_scheduling_order(void);

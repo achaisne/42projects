@@ -259,3 +259,9 @@ void process_schedule(void);
  * @param next Next process
  */
 void process_switch(Process *prev, Process *next);
+
+/**
+ * @brief Remove process from ready queue (for testing and internal use)
+ * @param process Process to remove
+ */
+void remove_from_ready_queue(Process *process);

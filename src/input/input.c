@@ -66,10 +66,7 @@ bool input_read_line(uint8_t *buf, uint32_t max_len)
             {
                 len--;
                 buf[len] = '\0';
-                tty_backspace();
-                uart_write_char('\b');
-                uart_write_char(' ');
-                uart_write_char('\b');
+                output_backspace();
             }
             else if (len < max_len - 1 && kev.ascii >= 32 && kev.ascii < 127)
             {
@@ -90,7 +87,7 @@ bool input_read_line(uint8_t *buf, uint32_t max_len)
             }
             uchar = uart_read_char();
             // DEBUG: Affiche le code reçu
-            printk("[UART:%02X]", (unsigned char)uchar);
+            // printk("[UART:%02X]", (unsigned char)uchar);
 
             if (uchar == '\n' || uchar == '\r')
             {
@@ -102,7 +99,8 @@ bool input_read_line(uint8_t *buf, uint32_t max_len)
             {
                 len--;
                 buf[len] = '\0';
-                output_write_str("\b \b");
+                // Erase character on both TTY and UART
+                printk("\b \b");
             }
             else if (len < max_len - 1 && uchar >= 32 && uchar < 127)
             {

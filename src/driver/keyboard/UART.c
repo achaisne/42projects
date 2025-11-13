@@ -71,7 +71,14 @@ void uart_interrupt_handler()
     {
         uint8_t c = inb(COM1_BASE + 0);
         if (c == '\r')
+        {
             c = '\n';
+        }
+        else if (c == 0x7F)
+        {
+            // Convert DEL (0x7F) to backspace (0x08)
+            c = '\b';
+        }
         circular_queue_enqueue(&uart_queue, c);
     }
 }

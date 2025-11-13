@@ -2,10 +2,6 @@
 
 #include <stdint.h>
 
-/**
- * @brief Test signal system functionality
- */
-void test_signal_system(void);
 
 /**
  * @brief Test keyboard layout switching

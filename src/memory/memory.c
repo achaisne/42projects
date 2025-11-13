@@ -724,6 +724,13 @@ PageDirectory *create_page_directory(void)
     // Zero out the page directory
     memset((void *)new_pd, 0, PAGE_SIZE);
 
+    // Copy identity mapping for kernel code (first 10 MB)
+    // Entries 0-9 map 0x0-0x2800000 (identity, needed for kernel execution)
+    for (uint32_t i = 0; i < 10; i++)
+    {
+        new_pd->entries[i].value = kernel_page_directory.entries[i].value;
+    }
+
     // Copy kernel mappings (higher half 0xC0000000+)
     // Entries 768-1023 are kernel space (3GB-4GB)
     for (uint32_t i = 768; i < 1024; i++)
@@ -774,11 +781,49 @@ PageDirectory *clone_page_directory(PageDirectory *src)
             PageTable *src_pt = (PageTable *)phys_to_virt(src_pt_phys);
             PageTable *new_pt = (PageTable *)phys_to_virt(pt_phys);
 
-            // Copy page table entries directly
-            memcpy((void *)new_pt, (void *)src_pt, PAGE_SIZE);
+            // Clone each page table entry with DEEP COPY of physical pages
+            for (uint32_t j = 0; j < PAGE_ENTRIES; j++)
+            {
+                if (src_pt->entries[j].value & PAGE_PRESENT)
+                {
+                    // Allocate new physical page for this entry
+                    uint32_t new_page_phys = alloc_phys_page();
+                    if (new_page_phys == 0)
+                    {
+                        // Cleanup already allocated pages in this table
+                        for (uint32_t k = 0; k < j; k++)
+                        {
+                            if (new_pt->entries[k].value & PAGE_PRESENT)
+                            {
+                                uint32_t phys = new_pt->entries[k].value & ~0xFFF;
+                                free_phys_page(phys);
+                            }
+                        }
+                        free_phys_page(pt_phys);
+                        free_page_directory(new_pd);
+                        return NULL;
+                    }
+
+                    // Copy page content from source to destination (DEEP COPY)
+                    uint32_t src_page_phys = src_pt->entries[j].value & ~0xFFF;
+                    void *src_page_virt = (void *)phys_to_virt(src_page_phys);
+                    void *new_page_virt = (void *)phys_to_virt(new_page_phys);
+                    memcpy(new_page_virt, src_page_virt, PAGE_SIZE);
+
+                    // Copy flags from source entry
+                    uint32_t flags = src_pt->entries[j].value & 0xFFF;
+                    new_pt->entries[j].value = new_page_phys | flags;
+                }
+                else
+                {
+                    // Entry not present, just copy it
+                    new_pt->entries[j].value = src_pt->entries[j].value;
+                }
+            }
 
             // Set page directory entry
-            new_pd_mapped->entries[i].value = pt_phys | PAGE_PRESENT | PAGE_RW | PAGE_USER;
+            uint32_t flags = src_mapped->entries[i].value & 0xFFF;
+            new_pd_mapped->entries[i].value = pt_phys | flags;
         }
     }
 

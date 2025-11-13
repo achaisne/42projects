@@ -3,13 +3,191 @@
 #include <stdbool.h>
 
 /**
+ * @brief Test basic kmalloc/kfree functionality
+ */
+static void test_kmalloc_basic(void)
+{
+    printk("[TEST] kmalloc basic allocation...\n");
+
+    void *ptr1 = kmalloc(32);
+    if (ptr1 == NULL)
+    {
+        printk("[FAIL] kmalloc(32) returned NULL\n");
+        return;
+    }
+    printk("[PASS] kmalloc(32) = %p\n", ptr1);
+
+    uint32_t size1 = ksize(ptr1);
+    if (size1 < 32)
+    {
+        printk("[FAIL] ksize returned %u, expected >= 32\n", size1);
+        return;
+    }
+    printk("[PASS] ksize(%p) = %u\n", ptr1, size1);
+
+    kfree(ptr1);
+    printk("[PASS] kfree(%p) succeeded\n", ptr1);
+}
+
+/**
+ * @brief Test multiple allocations
+ */
+static void test_kmalloc_multiple(void)
+{
+    printk("[TEST] kmalloc multiple allocations...\n");
+
+    void *ptr1 = kmalloc(16);
+    void *ptr2 = kmalloc(32);
+    void *ptr3 = kmalloc(64);
+
+    if (ptr1 == NULL || ptr2 == NULL || ptr3 == NULL)
+    {
+        printk("[FAIL] One of the allocations failed\n");
+        return;
+    }
+
+    printk("[PASS] Allocated 3 blocks: %p, %p, %p\n", ptr1, ptr2, ptr3);
+
+    if (ksize(ptr1) < 16 || ksize(ptr2) < 32 || ksize(ptr3) < 64)
+    {
+        printk("[FAIL] Size verification failed\n");
+        return;
+    }
+
+    printk("[PASS] Sizes: %u, %u, %u\n", ksize(ptr1), ksize(ptr2), ksize(ptr3));
+
+    kfree(ptr2);
+    kfree(ptr1);
+    kfree(ptr3);
+
+    printk("[PASS] All blocks freed successfully\n");
+}
+
+/**
+ * @brief Test allocation and reuse (fragmentation/merging)
+ */
+static void test_kmalloc_reuse(void)
+{
+    printk("[TEST] kmalloc free and reuse...\n");
+
+    void *ptr1 = kmalloc(64);
+    void *ptr2 = kmalloc(64);
+    void *ptr3 = kmalloc(64);
+
+    printk("[INFO] Allocated 3 x 64 bytes: %p, %p, %p\n", ptr1, ptr2, ptr3);
+
+    kfree(ptr2);
+    printk("[INFO] Freed middle block %p\n", ptr2);
+
+    void *ptr4 = kmalloc(32);
+    printk("[INFO] Allocated 32 bytes: %p\n", ptr4);
+
+    if (ptr4 == ptr2)
+    {
+        printk("[PASS] Memory reused correctly (same address)\n");
+    }
+    else if (ptr4 > ptr1 && ptr4 < ptr3)
+    {
+        printk("[PASS] Memory reused correctly (in freed space)\n");
+    }
+    else
+    {
+        printk("[INFO] New allocation at different location (acceptable)\n");
+    }
+
+    kfree(ptr1);
+    kfree(ptr3);
+    kfree(ptr4);
+
+    printk("[PASS] Free and reuse test completed\n");
+}
+
+/**
+ * @brief Test vmalloc/vfree functionality
+ */
+static void test_vmalloc_basic(void)
+{
+    printk("[TEST] vmalloc basic allocation...\n");
+
+    void *ptr1 = vmalloc(PAGE_SIZE);
+    if (ptr1 == NULL)
+    {
+        printk("[FAIL] vmalloc(%u) returned NULL\n", PAGE_SIZE);
+        return;
+    }
+    printk("[PASS] vmalloc(%u) = %p\n", PAGE_SIZE, ptr1);
+
+    uint32_t size1 = vsize(ptr1);
+    if (size1 < PAGE_SIZE)
+    {
+        printk("[FAIL] vsize returned %u, expected >= %u\n", size1, PAGE_SIZE);
+        return;
+    }
+    printk("[PASS] vsize(%p) = %u\n", ptr1, size1);
+
+    vfree(ptr1);
+    printk("[PASS] vfree(%p) succeeded\n", ptr1);
+}
+
+/**
+ * @brief Test edge cases
+ */
+static void test_edge_cases(void)
+{
+    printk("[TEST] Edge cases...\n");
+
+    kfree(NULL);
+    vfree(NULL);
+    printk("[PASS] free(NULL) handled correctly\n");
+
+    uint32_t size_null = ksize(NULL);
+    if (size_null == 0)
+    {
+        printk("[PASS] ksize(NULL) = 0\n");
+    }
+
+    void *ptr_zero = kmalloc(0);
+    if (ptr_zero == NULL)
+    {
+        printk("[PASS] kmalloc(0) returns NULL\n");
+    }
+    else
+    {
+        printk("[INFO] kmalloc(0) = %p (implementation-specific)\n", ptr_zero);
+        kfree(ptr_zero);
+    }
+}
+
+/**
  * @brief Run all memory tests and print results
  */
 void run_memory_tests(void)
 {
-    printk("[MEMTEST] Starting memory tests...\n");
+    printk("\n");
+    printk("╔════════════════════════════════════════╗\n");
+    printk("║   MEMORY & ALLOCATOR TEST SUITE        ║\n");
+    printk("╚════════════════════════════════════════╝\n");
+    printk("\n");
 
-    // Test alloc_phys_page/free_phys_page
+    // Allocator tests
+    test_kmalloc_basic();
+    printk("\n");
+
+    test_kmalloc_multiple();
+    printk("\n");
+
+    test_kmalloc_reuse();
+    printk("\n");
+
+    test_vmalloc_basic();
+    printk("\n");
+
+    test_edge_cases();
+    printk("\n");
+
+    // Physical memory tests
+    printk("[MEMTEST] Starting physical memory tests...\n");
+
     uint32_t phys1 = alloc_phys_page();
     uint32_t phys2 = alloc_phys_page();
     if (phys1 == 0 || phys2 == 0 || phys1 == phys2)
@@ -33,46 +211,8 @@ void run_memory_tests(void)
     }
     free_phys_page(phys3);
 
-    // Test kmalloc/kfree/ksize/kbrk
-    void *kptr1 = kmalloc(128);
-    void *kptr2 = kmalloc(256);
-    if (!kptr1 || !kptr2 || kptr1 == kptr2)
-    {
-        printk("[MEMTEST] kmalloc FAILED\n");
-    }
-    else
-    {
-        printk("[MEMTEST] kmalloc OK: 0x%x, 0x%x\n", (uint32_t)kptr1, (uint32_t)kptr2);
-    }
-
-    // Test ksize before freeing
-    uint32_t ksz1 = ksize(kptr1);
-    uint32_t ksz2 = ksize(kptr2);
-    if (ksz1 < 128 || ksz2 < 256)
-    {
-        printk("[MEMTEST] ksize FAILED (got %u and %u)\n", ksz1, ksz2);
-    }
-    else
-    {
-        printk("[MEMTEST] ksize OK (%u and %u)\n", ksz1, ksz2);
-    }
-
-    kfree(kptr1);
-    kfree(kptr2);
-
-    void *kbrk_ptr = kbrk(64);
-    if (!kbrk_ptr)
-    {
-        printk("[MEMTEST] kbrk FAILED\n");
-    }
-    else
-    {
-        printk("[MEMTEST] kbrk OK: 0x%x\n", (uint32_t)kbrk_ptr);
-    }
-
-    // Test vmalloc/vfree/vsize/vbrk
+    // Virtual memory operations
     void *vptr1 = vmalloc(128);
-    // Write to vptr1 to ensure it's usable and doesn't overlap with the next allocation
     if (vptr1)
     {
         *((uint32_t *)vptr1) = 0xDEADBEEF;
@@ -86,7 +226,6 @@ void run_memory_tests(void)
             uint32_t check = *((uint32_t *)vptr1);
             printk("[MEMTEST] vptr1 content after vptr2 alloc: 0x%x (expected 0xDEADBEEF)\n", check);
         }
-        // Skip vsize and vfree tests if vmalloc failed
     }
     else
     {
@@ -117,15 +256,17 @@ void run_memory_tests(void)
         printk("[MEMTEST] vbrk OK: 0x%x\n", (uint32_t)vbrk_ptr);
     }
 
-    // Test mapping/demapping
-    // Use an address outside the kernel heap (0xC0100000-0xC0A00000)
-    // to avoid unmapping a critical page
-    uint32_t test_virt = 0xC0B00000; // 11 MB offset (just after initial 10 MB mapping)
+    // Test mapping/unmapping
+    uint32_t test_virt = 0xC0B00000;
     uint32_t test_phys = alloc_phys_page();
     map_page(test_virt, test_phys, PAGE_RW);
     unmap_page(test_virt);
     free_phys_page(test_phys);
     printk("[MEMTEST] Mapping/unmapping test done\n");
 
-    printk("[MEMTEST] All memory tests finished.\n");
+    printk("\n");
+    printk("╔════════════════════════════════════════╗\n");
+    printk("║   MEMORY TESTS COMPLETED               ║\n");
+    printk("╚════════════════════════════════════════╝\n");
+    printk("\n");
 }

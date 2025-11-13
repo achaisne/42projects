@@ -27,8 +27,14 @@ DEPS := $(COBJS:.o=.d)
 INCLUDE_DIRS := $(shell find $(SRC_DIR) -type d)
 CPPFLAGS := $(addprefix -I,$(INCLUDE_DIRS))
 
+# Keyboard layout configuration
+# Options: LAYOUT_QWERTY, LAYOUT_AZERTY, LAYOUT_AZERTY_MAC
+# Auto-detect based on host OS if not specified
+KEYBOARD_LAYOUT ?= $(shell uname -s | grep -q "Darwin" && echo "LAYOUT_AZERTY_MAC" || echo "LAYOUT_AZERTY")
+
 CFLAGS := -m32 -g -ffreestanding -fno-stack-protector -fno-builtin -fno-pie -Werror -Wall -Wextra $(CPPFLAGS)
 CFLAGS += -MMD -MP
+CFLAGS += -DDEFAULT_KEYBOARD_LAYOUT=$(KEYBOARD_LAYOUT)
 ASFLAGS := -f elf32 -g -F dwarf
 LDFLAGS := -m32 -nostdlib -no-pie -Wl,-z,noexecstack -Wl,--build-id=none -Wl,-T,linker.ld
 -include $(DEPS)

@@ -8,6 +8,7 @@
 #include "process/process_test.h"
 #include "process/ipc_test.h"
 #include "interrupts/test_exception_signals.h"
+#include "interrupts/interrupt_test.h"
 #include <string.h>
 
 static void interpret(uint8_t *buf);
@@ -47,14 +48,13 @@ void shell_help()
            "  test-all           - Run ALL kernel tests\n"
            "  test-gdt           - Test GDT structure and segmentation\n"
            "  test-stack         - Test stack integrity and frame chain\n"
-           "  test-memory        - Test physical/virtual memory\n"
-           "  test-alloc         - Test kmalloc/vmalloc allocators\n"
-           "  test-interrupts    - Test IRQ handling and signals\n"
+           "  test-memory        - Test physical/virtual memory & allocators\n"
+           "  test-interrupts    - Test IRQ handling\n"
            "  test-exceptions    - Test CPU exception handling\n"
+           "  test-signals       - Test signal system\n"
            "  test-syscalls      - Test system call infrastructure\n"
-           "  test-exc-signals   - Test exception to signal integration\n"
-           "  test-processes     - Test process management\n"
-           "  test-scheduler     - Test scheduler and multitasking\n"
+           "  test-processes     - Test process management & scheduling\n"
+           "  test-kfs5          - Test KFS-5 specification compliance\n"
            "  test-ipc           - Test IPC (socket communication helpers)\n");
 }
 
@@ -230,10 +230,6 @@ static void interpret(uint8_t *buf)
     {
         shell_print_registers();
     }
-    else if (!strcmp((const char *)buf, "test-alloc"))
-    {
-        memory_allocator_test_run();
-    }
     else if (!strcmp((const char *)buf, "test-list"))
     {
         test_list_suites();
@@ -256,6 +252,10 @@ static void interpret(uint8_t *buf)
     }
     else if (!strcmp((const char *)buf, "test-interrupts"))
     {
+        run_all_interrupt_tests();
+    }
+    else if (!strcmp((const char *)buf, "test-signals"))
+    {
         test_signal_system();
     }
     else if (!strcmp((const char *)buf, "test-exceptions"))
@@ -266,17 +266,13 @@ static void interpret(uint8_t *buf)
     {
         test_syscalls();
     }
-    else if (!strcmp((const char *)buf, "test-exc-signals"))
-    {
-        test_exception_signals();
-    }
     else if (!strcmp((const char *)buf, "test-processes"))
     {
         test_processes();
     }
-    else if (!strcmp((const char *)buf, "test-scheduler"))
+    else if (!strcmp((const char *)buf, "test-kfs5"))
     {
-        test_scheduler();
+        test_kfs5_compliance();
     }
     else if (!strcmp((const char *)buf, "test-ipc"))
     {

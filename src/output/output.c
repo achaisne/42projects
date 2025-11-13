@@ -49,3 +49,13 @@ void output_write_line(const char *s)
     output_write_str(s);
     output_write_char('\n');
 }
+
+/**
+ * @brief Erase the last character on all output devices (backspace)
+ * Sends the backspace sequence to properly erase a character on both TTY and UART
+ */
+void output_backspace(void)
+{
+    // Efface visuellement un caractère sur UART et TTY
+    printk("\b \b");
+}

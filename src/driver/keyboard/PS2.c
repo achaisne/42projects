@@ -1,6 +1,7 @@
 #include "PS2.h"
 #include "circular_queue.h"
 #include "architecture/x86.h"
+#include "printk.h"
 
 #include "idt.h"
 
@@ -61,7 +62,7 @@ static const char scancode_ascii_azerty[128] = {
 
 static const char scancode_shift_ascii_azerty[128] = {
     0,   27,   '1', '2', '3', '4',  '5',  '6',  '7', '8', '9', '0',  0xB0, '+', '\b', '\t', 'A', 'Z', 'E', 'R', 'T',
-    'Y', 'U',  'I', 'O', 'P', 0xA8, 0xA3, '\n', 0,   'Q', 'S', 'D',  'F',  'G', 'H',  'J',  'K', 'L', 'M', '%', 0,
+    'Y', 'U',  'I', 'O', 'P', 0xA8, 0xA3, '\n', 0,   'Q', 'S', 'D',  'F',  'G', 'H',  'J',  'K', 'L', 'M', '%', '@',
     0,   0xB5, 'W', 'X', 'C', 'V',  'B',  'N',  '?', '.', '/', 0xA7, 0,    0,   0,    ' ',  0,   0,   0,   0,   0,
     0,   0,    0,   0,   0,   0,    0,    0,    0,   0,   0,   0,    0,    0,   0,    0,    0,   0,   0,   0,   0,
     0,   0,    0,   0,   0,   0,    0,    0,    0,   0,   0,   0,    0,    0,   0,    0,    0,   0,   0};
@@ -69,18 +70,18 @@ static const char scancode_shift_ascii_azerty[128] = {
 // Scancode to ASCII table (French AZERTY MacBook, partial)
 // Mac AZERTY uses @ instead of à, and has some different special chars
 static const char scancode_ascii_azerty_mac[128] = {
-    0,   27,  '&', 0xE9, '"', '\'', '(', 0xA7, '!', 0xE7, 0xE0, ')', '-', '\b', '\b', '\t', 'a', 'z', 'e', 'r',  't',
-    'y', 'u', 'i', 'o',  'p', '^',  '$', '\n', 0,   'q',  's',  'd', 'f', 'g',  'h',  'j',  'k', 'l', 'm', 0xF9, '`',
-    0,   '<', 'w', 'x',  'c', 'v',  'b', 'n',  ',', ';',  ':',  '=', 0,   0,    0,    ' ',  0,   0,   0,   0,    0,
-    0,   0,   0,   0,    0,   0,    0,   0,    0,   0,    0,    0,   0,   0,    0,    0,    0,   0,   0,   0,    0,
-    0,   0,   0,   0,    0,   0,    0,   0,    0,   0,    0,    0,   0,   0,    0,    0,    0,   0,   0};
+    0,   27,  '&', 0xE9, '"', '\'', '(', 0xA7, 0xE8, '!', 0xE7, 0xE0, ')', '-', '\b', '\t', 'a', 'z', 'e', 'r',  't',
+    'y', 'u', 'i', 'o',  'p', '^',  '$', '\n', 0,    'q', 's',  'd',  'f', 'g', 'h',  'j',  'k', 'l', 'm', 0xF9, '<',
+    0,   '`', 'w', 'x',  'c', 'v',  'b', 'n',  ',',  ';', ':',  '=',  0,   0,   0,    ' ',  0,   0,   0,   0,    0,
+    0,   0,   0,   0,    0,   0,    0,   0,    0,    0,   0,    0,    0,   0,   0,    0,    0,   0,   0,   0,    0,
+    0,   0,   '<', 0,    0,   0,    0,   0,    0,    0,   0,    0,    0,   0,   0,    0,    0,   0,   0};
 
 static const char scancode_shift_ascii_azerty_mac[128] = {
     0,   27,  '1', '2', '3', '4',  '5', '6',  '7', '8', '9', '0', 0xB0, '_', '\b', '\t', 'A', 'Z', 'E', 'R', 'T',
-    'Y', 'U', 'I', 'O', 'P', 0xA8, '*', '\n', 0,   'Q', 'S', 'D', 'F',  'G', 'H',  'J',  'K', 'L', 'M', '%', '#',
-    0,   '>', 'W', 'X', 'C', 'V',  'B', 'N',  '?', '.', '/', '+', 0,    0,   0,    ' ',  0,   0,   0,   0,   0,
+    'Y', 'U', 'I', 'O', 'P', 0xA8, '*', '\n', 0,   'Q', 'S', 'D', 'F',  'G', 'H',  'J',  'K', 'L', 'M', '%', '>',
+    0,   0,   'W', 'X', 'C', 'V',  'B', 'N',  '?', '.', '/', '+', 0,    0,   0,    ' ',  0,   0,   0,   0,   0,
     0,   0,   0,   0,   0,   0,    0,   0,    0,   0,   0,   0,   0,    0,   0,    0,    0,   0,   0,   0,   0,
-    0,   0,   0,   0,   0,   0,    0,   0,    0,   0,   0,   0,   0,    0,   0,    0,    0,   0,   0};
+    0,   0,   '>', 0,   0,   0,    0,   0,    0,   0,   0,   0,   0,    0,   0,    0,    0,   0,   0};
 
 /**
  * @brief Initialize the PS/2 keyboard driver
@@ -207,7 +208,8 @@ static char decode_scancode(unsigned char scancode)
 
 static void ps2_handle_scancode(uint8_t scancode)
 {
-    if (scancode == 0 || scancode == 0xFA || scancode == 0xFE || scancode == 0xE0 || scancode == 0xE1)
+    // ...
+    if (scancode == 0 || scancode == 0xFA || scancode == 0xFE)
         return;
 
     bool is_release = scancode & 0x80;
