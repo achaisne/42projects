@@ -124,7 +124,6 @@ static bool test_v1_data_structures(void)
             printk("✓ Child has separate page directory (0x%x vs 0x%x)\n", (uint32_t)child->memory.page_dir,
                    (uint32_t)p->memory.page_dir);
 
-            // Further verification: check if physical pages are different
             // Both should have valid page directories with entries
             if (child->memory.page_dir != NULL && p->memory.page_dir != NULL)
             {
@@ -386,11 +385,14 @@ static void multitask_test_task1(void)
         task_counter_1++;
         printk("[TASK1] Iteration %u (counter=%u)\n", i, task_counter_1);
 
-        // Yield to allow other tasks to run
-        for (volatile uint32_t j = 0; j < 50000; j++)
+        // Longer delay to ensure quantum expires and context switch occurs
+        for (volatile uint32_t j = 0; j < 500000; j++)
         {
             __asm__ volatile("nop");
         }
+
+        // Explicit yield to demonstrate cooperative multitasking
+        scheduler_yield();
     }
     printk("[TASK1] Completed\n");
     sys_exit_helper(0);
@@ -403,11 +405,14 @@ static void multitask_test_task2(void)
         task_counter_2++;
         printk("[TASK2] Iteration %u (counter=%u)\n", i, task_counter_2);
 
-        // Yield to allow other tasks to run
-        for (volatile uint32_t j = 0; j < 50000; j++)
+        // Longer delay to ensure quantum expires and context switch occurs
+        for (volatile uint32_t j = 0; j < 500000; j++)
         {
             __asm__ volatile("nop");
         }
+
+        // Explicit yield to demonstrate cooperative multitasking
+        scheduler_yield();
     }
     printk("[TASK2] Completed\n");
     sys_exit_helper(0);
@@ -420,11 +425,14 @@ static void multitask_test_task3(void)
         task_counter_3++;
         printk("[TASK3] Iteration %u (counter=%u)\n", i, task_counter_3);
 
-        // Yield to allow other tasks to run
-        for (volatile uint32_t j = 0; j < 50000; j++)
+        // Longer delay to ensure quantum expires and context switch occurs
+        for (volatile uint32_t j = 0; j < 500000; j++)
         {
             __asm__ volatile("nop");
         }
+
+        // Explicit yield to demonstrate cooperative multitasking
+        scheduler_yield();
     }
     printk("[TASK3] Completed\n");
     sys_exit_helper(0);
@@ -535,18 +543,15 @@ static void launch_multitasking_demo(void)
     // Enable scheduler to demonstrate concurrent execution
     scheduler_enable();
 
-    // Manually trigger scheduler ticks to force context switching
-    // This loop will run indefinitely, showing the processes executing
-    for (volatile uint32_t i = 0; i < 200; i++)
-    {
-        // Call scheduler tick to trigger context switches
-        scheduler_tick();
+    // The timer interrupt (IRQ0) will automatically call scheduler_tick()
+    // at SCHEDULER_FREQUENCY (100Hz), so we just need to wait for processes
+    // to complete. The scheduler will handle context switching automatically.
 
-        // Small delay between ticks
-        for (volatile uint32_t j = 0; j < 10000; j++)
-        {
-            __asm__ volatile("nop");
-        }
+    // Wait loop - let the timer and scheduler handle everything
+    while (true)
+    {
+        // Halt CPU until next interrupt (more efficient than busy-wait)
+        __asm__ volatile("hlt");
     }
 
     // If we somehow get here, disable scheduler

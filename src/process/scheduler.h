@@ -12,7 +12,7 @@
 /**
  * @brief Time quantum for round-robin (in ticks)
  */
-#define TIME_QUANTUM 10
+#define TIME_QUANTUM 2
 
 /**
  * @brief Initialize the scheduler
