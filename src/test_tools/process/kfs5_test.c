@@ -40,65 +40,65 @@ static bool test_v1_data_structures(void)
     Process *p = process_create(kfs5_exec_test_function, "kfs5_test", 1000);
     if (p == NULL)
     {
-        printk("✗ Process creation failed\n");
+        printk("FAIL Process creation failed\n");
         return false;
     }
 
-    printk("✓ Process structure with PID: %u\n", p->pid);
+    printk("OK Process structure with PID: %u\n", p->pid);
 
     // Verify process structure fields
     if (p->pid == 0)
     {
-        printk("✗ Invalid PID\n");
+        printk("FAIL Invalid PID\n");
         all_passed = false;
     }
     else
     {
-        printk("✓ PID: %u\n", p->pid);
+        printk("OK PID: %u\n", p->pid);
     }
 
     // Verify state
     if (p->state != PROCESS_READY)
     {
-        printk("✗ Invalid state: %u (expected READY)\n", p->state);
+        printk("FAIL Invalid state: %u (expected READY)\n", p->state);
         all_passed = false;
     }
     else
     {
-        printk("✓ State: READY\n");
+        printk("OK State: READY\n");
     }
 
     // Verify user owner
     if (p->uid != 1000)
     {
-        printk("✗ Invalid UID: %u (expected 1000)\n", p->uid);
+        printk("FAIL Invalid UID: %u (expected 1000)\n", p->uid);
         all_passed = false;
     }
     else
     {
-        printk("✓ Owner UID: %u\n", p->uid);
+        printk("OK Owner UID: %u\n", p->uid);
     }
 
     // Verify memory layout (stack and heap)
     if (p->memory.stack_start == 0 || p->memory.heap_start == 0)
     {
-        printk("✗ Invalid memory layout\n");
+        printk("FAIL Invalid memory layout\n");
         all_passed = false;
     }
     else
     {
-        printk("✓ Stack: 0x%x, Heap: 0x%x\n", p->memory.stack_start, p->memory.heap_start);
+        printk("OK Stack: 0x%x, Heap: 0x%x\n", p->memory.stack_start, p->memory.heap_start);
     }
 
     // Verify signals queue
     if (p->signals.queue_head != NULL)
     {
-        printk("✗ Signal queue not initialized properly\n");
+        printk("FAIL Signal queue not initialized properly\n");
         all_passed = false;
     }
     else
     {
-        printk("✓ Signal queue initialized\n");
+        printk("OK Signal queue initialized\n");
     }
 
     // Test fork (copying a process)
@@ -106,39 +106,39 @@ static bool test_v1_data_structures(void)
     Process *child = process_fork(p);
     if (child != NULL)
     {
-        printk("✓ Fork successful (parent: %u, child: %u)\n", p->pid, child->pid);
+        printk("OK Fork successful (parent: %u, child: %u)\n", p->pid, child->pid);
 
         if (child->parent != p)
         {
-            printk("✗ Child parent pointer incorrect\n");
+            printk("FAIL Child parent pointer incorrect\n");
             all_passed = false;
         }
         else
         {
-            printk("✓ Parent-child relationship established\n");
+            printk("OK Parent-child relationship established\n");
         }
 
         // Verify memory is DEEP COPIED, not shared
         if (child->memory.page_dir != p->memory.page_dir)
         {
-            printk("✓ Child has separate page directory (0x%x vs 0x%x)\n", (uint32_t)child->memory.page_dir,
+            printk("OK Child has separate page directory (0x%x vs 0x%x)\n", (uint32_t)child->memory.page_dir,
                    (uint32_t)p->memory.page_dir);
 
             // Both should have valid page directories with entries
             if (child->memory.page_dir != NULL && p->memory.page_dir != NULL)
             {
-                printk("✓ Memory properly duplicated (deep copy, not COW or shallow)\n");
+                printk("OK Memory properly duplicated (deep copy, not COW or shallow)\n");
             }
         }
         else
         {
-            printk("✗ Child shares page directory with parent (shallow copy!)\n");
+            printk("FAIL Child shares page directory with parent (shallow copy!)\n");
             all_passed = false;
         }
     }
     else
     {
-        printk("✗ Fork failed\n");
+        printk("FAIL Fork failed\n");
         all_passed = false;
     }
 
@@ -164,7 +164,7 @@ static bool test_v1_functions(void)
     Process *p = process_create(kfs5_exec_test_function, "func_test", 0);
     if (p == NULL)
     {
-        printk("✗ Failed to create process for testing\n");
+        printk("FAIL Failed to create process for testing\n");
         return false;
     }
 
@@ -172,12 +172,12 @@ static bool test_v1_functions(void)
     printk("  Testing signal queueing...\n");
     if (!process_queue_signal(p, SIGUSR1, NULL))
     {
-        printk("✗ Failed to queue signal\n");
+        printk("FAIL Failed to queue signal\n");
         all_passed = false;
     }
     else
     {
-        printk("✓ Signal queued successfully\n");
+        printk("OK Signal queued successfully\n");
     }
 
     // Test memory functions (mmap)
@@ -185,22 +185,22 @@ static bool test_v1_functions(void)
     void *mem = process_mmap(p, PAGE_SIZE);
     if (mem == NULL)
     {
-        printk("✗ process_mmap failed\n");
+        printk("FAIL process_mmap failed\n");
         all_passed = false;
     }
     else
     {
-        printk("✓ Allocated %u bytes at 0x%x\n", PAGE_SIZE, (uint32_t)mem);
+        printk("OK Allocated %u bytes at 0x%x\n", PAGE_SIZE, (uint32_t)mem);
 
         // Test munmap
         if (process_munmap(p, mem, PAGE_SIZE) != 0)
         {
-            printk("✗ process_munmap failed\n");
+            printk("FAIL process_munmap failed\n");
             all_passed = false;
         }
         else
         {
-            printk("✓ Memory freed successfully\n");
+            printk("OK Memory freed successfully\n");
         }
     }
 
@@ -222,7 +222,7 @@ static bool test_v1_syscall_helpers(void)
     Process *parent = process_create(kfs5_exec_test_function, "parent", 1000);
     if (parent == NULL)
     {
-        printk("✗ Failed to create parent process\n");
+        printk("FAIL Failed to create parent process\n");
         return false;
     }
 
@@ -230,12 +230,12 @@ static bool test_v1_syscall_helpers(void)
     printk("  Testing getuid helper...\n");
     if (parent->uid != 1000)
     {
-        printk("✗ UID mismatch\n");
+        printk("FAIL UID mismatch\n");
         all_passed = false;
     }
     else
     {
-        printk("✓ getuid: %u\n", parent->uid);
+        printk("OK getuid: %u\n", parent->uid);
     }
 
     // Test fork
@@ -243,12 +243,12 @@ static bool test_v1_syscall_helpers(void)
     Process *child = process_fork(parent);
     if (child == NULL)
     {
-        printk("✗ Fork failed\n");
+        printk("FAIL Fork failed\n");
         all_passed = false;
     }
     else
     {
-        printk("✓ Fork successful (parent: %u, child: %u)\n", parent->pid, child->pid);
+        printk("OK Fork successful (parent: %u, child: %u)\n", parent->pid, child->pid);
     }
 
     // Test wait
@@ -269,11 +269,11 @@ static bool test_v1_syscall_helpers(void)
         int32_t result = process_wait(parent, child_pid, &status);
         if (result == (int32_t)child_pid && status == 42)
         {
-            printk("✓ wait successful (exit code: %d)\n", status);
+            printk("OK wait successful (exit code: %d)\n", status);
         }
         else
         {
-            printk("✗ wait failed (result: %d, status: %d, expected pid: %u)\n", result, status, child_pid);
+            printk("FAIL wait failed (result: %d, status: %d, expected pid: %u)\n", result, status, child_pid);
             all_passed = false;
         }
     }
@@ -285,11 +285,11 @@ static bool test_v1_syscall_helpers(void)
     {
         if (process_kill(target->pid, SIGTERM) == 0)
         {
-            printk("✓ kill successful (sent SIGTERM to PID %u)\n", target->pid);
+            printk("OK kill successful (sent SIGTERM to PID %u)\n", target->pid);
         }
         else
         {
-            printk("✗ kill failed\n");
+            printk("FAIL kill failed\n");
             all_passed = false;
         }
         target->state = PROCESS_UNUSED;
@@ -315,24 +315,24 @@ static bool test_v2_memory(void)
 
     if (p1 == NULL || p2 == NULL)
     {
-        printk("✗ Failed to create processes\n");
+        printk("FAIL Failed to create processes\n");
         return false;
     }
 
     // Verify each process has its own page directory
     if (p1->memory.page_dir == NULL || p2->memory.page_dir == NULL)
     {
-        printk("✗ Process page directories not allocated\n");
+        printk("FAIL Process page directories not allocated\n");
         all_passed = false;
     }
     else if (p1->memory.page_dir == p2->memory.page_dir)
     {
-        printk("✗ Processes share same page directory\n");
+        printk("FAIL Processes share same page directory\n");
         all_passed = false;
     }
     else
     {
-        printk("✓ Each process has its own page directory\n");
+        printk("OK Each process has its own page directory\n");
         printk("  P1 page dir: 0x%x\n", (uint32_t)p1->memory.page_dir);
         printk("  P2 page dir: 0x%x\n", (uint32_t)p2->memory.page_dir);
     }
@@ -340,13 +340,13 @@ static bool test_v2_memory(void)
     // Verify memory layout
     if (p1->memory.stack_start != 0 && p1->memory.heap_start != 0)
     {
-        printk("✓ Process has stack and heap assigned\n");
+        printk("OK Process has stack and heap assigned\n");
         printk("  Stack: 0x%x (size: %u bytes)\n", p1->memory.stack_start, p1->memory.stack_size);
         printk("  Heap: 0x%x (size: %u bytes)\n", p1->memory.heap_start, p1->memory.heap_size);
     }
     else
     {
-        printk("✗ Invalid memory layout\n");
+        printk("FAIL Invalid memory layout\n");
         all_passed = false;
     }
 
@@ -355,12 +355,12 @@ static bool test_v2_memory(void)
     void *allocated = process_mmap(p1, PAGE_SIZE * 2);
     if (allocated != NULL)
     {
-        printk("✓ Allocated 2 pages at 0x%x\n", (uint32_t)allocated);
+        printk("OK Allocated 2 pages at 0x%x\n", (uint32_t)allocated);
         process_munmap(p1, allocated, PAGE_SIZE * 2);
     }
     else
     {
-        printk("✗ mmap failed\n");
+        printk("FAIL mmap failed\n");
         all_passed = false;
     }
 
@@ -449,16 +449,16 @@ static bool test_v3_execution(void)
 
     // Test scheduler initialization
     scheduler_init();
-    printk("✓ Scheduler initialized\n");
+    printk("OK Scheduler initialized\n");
 
     // Verify scheduler functions
     if (!scheduler_is_enabled())
     {
-        printk("✓ Scheduler initially disabled\n");
+        printk("OK Scheduler initially disabled\n");
     }
     else
     {
-        printk("✗ Scheduler should be disabled initially\n");
+        printk("FAIL Scheduler should be disabled initially\n");
         all_passed = false;
     }
 
@@ -469,21 +469,21 @@ static bool test_v3_execution(void)
 
     if (p1 == NULL || p2 == NULL)
     {
-        printk("✗ Failed to create processes\n");
+        printk("FAIL Failed to create processes\n");
         return false;
     }
 
-    printk("✓ Created 2 processes (PIDs: %u, %u)\n", p1->pid, p2->pid);
-    printk("✓ Multitasking infrastructure ready\n");
+    printk("OK Created 2 processes (PIDs: %u, %u)\n", p1->pid, p2->pid);
+    printk("OK Multitasking infrastructure ready\n");
 
     // Verify processes are in ready queue
     if (p1->state == PROCESS_READY && p2->state == PROCESS_READY)
     {
-        printk("✓ Processes are in READY state\n");
+        printk("OK Processes are in READY state\n");
     }
     else
     {
-        printk("✗ Processes not in expected state\n");
+        printk("FAIL Processes not in expected state\n");
         all_passed = false;
     }
 
@@ -503,9 +503,9 @@ static bool test_v3_execution(void)
 static void launch_multitasking_demo(void)
 {
     printk("\n");
-    printk("╔═══════════════════════════════════════════════════════════╗\n");
-    printk("║     LAUNCHING MULTITASKING + EXEC_FN DEMONSTRATION        ║\n");
-    printk("╚═══════════════════════════════════════════════════════════╝\n");
+    printk("+-----------------------------------------------------------+\n");
+    printk("|     LAUNCHING MULTITASKING + EXEC_FN DEMONSTRATION        |\n");
+    printk("+-----------------------------------------------------------+\n");
     printk("\n");
     printk("  This test demonstrates:\n");
     printk("    - V.3: Real concurrent multitasking\n");
@@ -526,11 +526,11 @@ static void launch_multitasking_demo(void)
 
     if (pid1 == -1 || pid2 == -1 || pid3 == -1 || pid4 == -1)
     {
-        printk("✗ Failed to create processes via exec_fn\n");
+        printk("FAIL Failed to create processes via exec_fn\n");
         return;
     }
 
-    printk("✓ Created 4 processes via exec_fn:\n");
+    printk("OK Created 4 processes via exec_fn:\n");
     printk("    - Task1 (PID: %d)\n", pid1);
     printk("    - Task2 (PID: %d)\n", pid2);
     printk("    - Task3 (PID: %d)\n", pid3);
@@ -600,23 +600,23 @@ static bool test_v4_exec_fn(void)
     int32_t pid = exec_fn(0, exec_fn_test_function, 0);
     if (pid == -1)
     {
-        printk("✗ exec_fn failed\n");
+        printk("FAIL exec_fn failed\n");
         all_passed = false;
     }
     else
     {
-        printk("✓ exec_fn created process with PID: %d\n", pid);
+        printk("OK exec_fn created process with PID: %d\n", pid);
 
         // Verify process was created and is ready
         Process *exec_process = process_get_by_pid((uint32_t)pid);
         if (exec_process != NULL && exec_process->state == PROCESS_READY)
         {
-            printk("✓ Process is ready for execution\n");
+            printk("OK Process is ready for execution\n");
             printk("  (Execution will be demonstrated in multitasking test)\n");
         }
         else
         {
-            printk("✗ Process not in expected state\n");
+            printk("FAIL Process not in expected state\n");
             all_passed = false;
         }
 
@@ -643,7 +643,7 @@ static bool test_v5_other(void)
     Process *p = process_create(kfs5_exec_test_function, "other_test", 0);
     if (p == NULL)
     {
-        printk("✗ Failed to create process\n");
+        printk("FAIL Failed to create process\n");
         return false;
     }
 
@@ -652,19 +652,19 @@ static bool test_v5_other(void)
     void *mem = process_mmap(p, PAGE_SIZE);
     if (mem != NULL)
     {
-        printk("✓ mmap allocated virtual memory at 0x%x\n", (uint32_t)mem);
+        printk("OK mmap allocated virtual memory at 0x%x\n", (uint32_t)mem);
 
         uint32_t old_break = p->memory.heap_break;
         if (old_break > p->memory.heap_start)
         {
-            printk("✓ Process can get virtual memory info (heap_break: 0x%x)\n", old_break);
+            printk("OK Process can get virtual memory info (heap_break: 0x%x)\n", old_break);
         }
 
         process_munmap(p, mem, PAGE_SIZE);
     }
     else
     {
-        printk("✗ mmap failed\n");
+        printk("FAIL mmap failed\n");
         all_passed = false;
     }
 
@@ -672,11 +672,11 @@ static bool test_v5_other(void)
     printk("  Testing IDT and process linkage (signals)...\n");
     if (process_queue_signal(p, SIGUSR1, NULL))
     {
-        printk("✓ IDT linked to process signal system\n");
+        printk("OK IDT linked to process signal system\n");
     }
     else
     {
-        printk("✗ IDT linkage failed\n");
+        printk("FAIL IDT linkage failed\n");
         all_passed = false;
     }
 
@@ -684,12 +684,12 @@ static bool test_v5_other(void)
     printk("  Testing BSS and data sectors in process structure...\n");
     if (p->memory.code_start != 0 && p->memory.data_start != 0)
     {
-        printk("✓ Code section: 0x%x\n", p->memory.code_start);
-        printk("✓ Data section: 0x%x\n", p->memory.data_start);
+        printk("OK Code section: 0x%x\n", p->memory.code_start);
+        printk("OK Data section: 0x%x\n", p->memory.data_start);
     }
     else
     {
-        printk("✗ BSS/data sectors not properly initialized\n");
+        printk("FAIL BSS/data sectors not properly initialized\n");
         all_passed = false;
     }
 
@@ -705,9 +705,9 @@ static bool test_v5_other(void)
 void test_kfs5_compliance(void)
 {
     printk("\n");
-    printk("╔═══════════════════════════════════════════════════════════╗\n");
-    printk("║           KFS-5 SPECIFICATION COMPLIANCE TEST             ║\n");
-    printk("╚═══════════════════════════════════════════════════════════╝\n");
+    printk("+-----------------------------------------------------------+\n");
+    printk("|           KFS-5 SPECIFICATION COMPLIANCE TEST             |\n");
+    printk("+-----------------------------------------------------------+\n");
     printk("\n");
     printk("This test suite verifies compliance with all KFS-5 requirements:\n");
     printk("  V.1 - Data structures and interfaces\n");
@@ -738,20 +738,20 @@ void test_kfs5_compliance(void)
     all_passed &= test_v3_execution();
 
     printk("\n");
-    printk("╔═══════════════════════════════════════════════════════════╗\n");
+    printk("+-----------------------------------------------------------+\n");
     if (all_passed)
     {
-        printk("║   ✓ KFS-5 SPECIFICATION: FULLY COMPLIANT                 ║\n");
-        printk("╠═══════════════════════════════════════════════════════════╣\n");
-        printk("║   All mandatory requirements implemented and tested       ║\n");
+        printk("|   OK KFS-5 SPECIFICATION: FULLY COMPLIANT                 |\n");
+        printk("+-----------------------------------------------------------+\n");
+        printk("|   All mandatory requirements implemented and tested       |\n");
     }
     else
     {
-        printk("║   ✗ KFS-5 SPECIFICATION: PARTIAL COMPLIANCE              ║\n");
-        printk("╠═══════════════════════════════════════════════════════════╣\n");
-        printk("║   Some requirements need attention                        ║\n");
+        printk("|   FAIL KFS-5 SPECIFICATION: PARTIAL COMPLIANCE              |\n");
+        printk("+-----------------------------------------------------------+\n");
+        printk("|   Some requirements need attention                        |\n");
     }
-    printk("╚═══════════════════════════════════════════════════════════╝\n");
+    printk("+-----------------------------------------------------------+\n");
     printk("\n");
 
     // Now launch the real multitasking demonstration

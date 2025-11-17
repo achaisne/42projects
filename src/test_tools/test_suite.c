@@ -7,9 +7,9 @@
 void test_list_suites(void)
 {
     printk("\n");
-    printk("╔════════════════════════════════════════╗\n");
-    printk("║    Available Kernel Test Suites       ║\n");
-    printk("╚════════════════════════════════════════╝\n\n");
+    printk("+----------------------------------------+\n");
+    printk("|    Available Kernel Test Suites       |\n");
+    printk("+----------------------------------------+\n\n");
 
     printk("Core Architecture Tests:\n");
     printk("  • test-gdt          : GDT structure and segmentation\n");
@@ -50,9 +50,9 @@ void test_list_suites(void)
 void test_all(void)
 {
     printk("\n");
-    printk("╔════════════════════════════════════════╗\n");
-    printk("║   COMPREHENSIVE KERNEL TEST SUITE      ║\n");
-    printk("╚════════════════════════════════════════╝\n");
+    printk("+----------------------------------------+\n");
+    printk("|   COMPREHENSIVE KERNEL TEST SUITE      |\n");
+    printk("+----------------------------------------+\n");
     printk("\n");
 
     printk("[INFO] Starting comprehensive kernel tests...\n");
@@ -69,20 +69,20 @@ void test_all(void)
     test_kfs5_compliance();
 
     printk("\n");
-    printk("╔════════════════════════════════════════╗\n");
-    printk("║   ALL TESTS COMPLETED                  ║\n");
-    printk("╚════════════════════════════════════════╝\n");
+    printk("+----------------------------------------+\n");
+    printk("|   ALL TESTS COMPLETED                  |\n");
+    printk("+----------------------------------------+\n");
     printk("\n");
 
     printk("Summary:\n");
-    printk("  ✓ GDT Tests\n");
-    printk("  ✓ Stack Tests\n");
-    printk("  ✓ Memory & Allocator Tests\n");
-    printk("  ✓ Process & Scheduling Tests\n");
-    printk("  ✓ Page Directory Tests\n");
-    printk("  ✓ Signal System Tests\n");
-    printk("  ✓ Exception Tests\n");
-    printk("  ✓ System Call Tests\n");
-    printk("  ✓ KFS-5 Compliance Tests\n");
+    printk("  OK GDT Tests\n");
+    printk("  OK Stack Tests\n");
+    printk("  OK Memory & Allocator Tests\n");
+    printk("  OK Process & Scheduling Tests\n");
+    printk("  OK Page Directory Tests\n");
+    printk("  OK Signal System Tests\n");
+    printk("  OK Exception Tests\n");
+    printk("  OK System Call Tests\n");
+    printk("  OK KFS-5 Compliance Tests\n");
     printk("\n");
 }

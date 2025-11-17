@@ -84,11 +84,11 @@ static bool test_sys_write(void)
     printk("  Write to stdout: returned %d (expected 26) ", result);
     if (result == 26)
     {
-        printk("[OK] ✓\n");
+        printk("[OK] OK\n");
     }
     else
     {
-        printk("[FAIL] ✗\n");
+        printk("[FAIL] FAIL\n");
         return false;
     }
 
@@ -98,11 +98,11 @@ static bool test_sys_write(void)
     printk("  Write to stderr: returned %d (expected 35) ", result);
     if (result == 35)
     {
-        printk("[OK] ✓\n");
+        printk("[OK] OK\n");
     }
     else
     {
-        printk("[FAIL] ✗\n");
+        printk("[FAIL] FAIL\n");
         return false;
     }
 
@@ -111,11 +111,11 @@ static bool test_sys_write(void)
     printk("  Invalid fd: returned %d (expected -1) ", result);
     if (result == -1)
     {
-        printk("[OK] ✓\n");
+        printk("[OK] OK\n");
     }
     else
     {
-        printk("[FAIL] ✗\n");
+        printk("[FAIL] FAIL\n");
         return false;
     }
 
@@ -134,12 +134,12 @@ static bool test_sys_read(void)
     printk("  Read from stdin: returned %d (expected -1, not implemented) ", result);
     if (result == -1)
     {
-        printk("[OK] ✓\n");
+        printk("[OK] OK\n");
         return true;
     }
     else
     {
-        printk("[FAIL] ✗\n");
+        printk("[FAIL] FAIL\n");
         return false;
     }
 }
@@ -155,12 +155,12 @@ static bool test_invalid_syscall(void)
     printk("  Invalid syscall 999: returned %d (expected -1) ", result);
     if (result == -1)
     {
-        printk("[OK] ✓\n");
+        printk("[OK] OK\n");
         return true;
     }
     else
     {
-        printk("[FAIL] ✗\n");
+        printk("[FAIL] FAIL\n");
         return false;
     }
 }
@@ -185,18 +185,18 @@ static bool test_getpid_syscall(void)
     Process *current = process_current();
     if (current == NULL)
     {
-        printk("[FAIL] ✗ No current process\n");
+        printk("[FAIL] FAIL No current process\n");
         return false;
     }
 
     if (pid == current->pid)
     {
-        printk("[OK] ✓\n");
+        printk("[OK] OK\n");
         return true;
     }
     else
     {
-        printk("[FAIL] ✗ Expected %d\n", current->pid);
+        printk("[FAIL] FAIL Expected %d\n", current->pid);
         return false;
     }
 }
@@ -221,18 +221,18 @@ static bool test_getuid_syscall(void)
     Process *current = process_current();
     if (current == NULL)
     {
-        printk("[FAIL] ✗ No current process\n");
+        printk("[FAIL] FAIL No current process\n");
         return false;
     }
 
     if (uid == current->uid)
     {
-        printk("[OK] ✓\n");
+        printk("[OK] OK\n");
         return true;
     }
     else
     {
-        printk("[FAIL] ✗ Expected %d\n", current->uid);
+        printk("[FAIL] FAIL Expected %d\n", current->uid);
         return false;
     }
 }
@@ -257,7 +257,7 @@ static bool test_getppid_syscall(void)
     Process *current = process_current();
     if (current == NULL)
     {
-        printk("[FAIL] ✗ No current process\n");
+        printk("[FAIL] FAIL No current process\n");
         return false;
     }
 
@@ -265,24 +265,24 @@ static bool test_getppid_syscall(void)
     {
         if (ppid == -1)
         {
-            printk("[OK] ✓ (no parent)\n");
+            printk("[OK] OK (no parent)\n");
             return true;
         }
         else
         {
-            printk("[FAIL] ✗ Expected -1 for no parent\n");
+            printk("[FAIL] FAIL Expected -1 for no parent\n");
             return false;
         }
     }
 
     if (ppid == (int32_t)current->parent->pid)
     {
-        printk("[OK] ✓\n");
+        printk("[OK] OK\n");
         return true;
     }
     else
     {
-        printk("[FAIL] ✗ Expected %d\n", current->parent->pid);
+        printk("[FAIL] FAIL Expected %d\n", current->parent->pid);
         return false;
     }
 }
@@ -310,12 +310,12 @@ static bool test_signal_syscall(void)
     printk("  signal(SIGUSR1, handler): returned %d ", result);
     if (result == 0)
     {
-        printk("[OK] ✓\n");
+        printk("[OK] OK\n");
         return true;
     }
     else
     {
-        printk("[FAIL] ✗\n");
+        printk("[FAIL] FAIL\n");
         return false;
     }
 }
@@ -330,7 +330,7 @@ static bool test_kill_syscall(void)
     Process *current = process_current();
     if (current == NULL)
     {
-        printk("  [FAIL] ✗ No current process\n");
+        printk("  [FAIL] FAIL No current process\n");
         return false;
     }
 
@@ -357,7 +357,7 @@ static bool test_kill_syscall(void)
     printk("  kill(self, SIGUSR1): returned %d ", result);
     if (result != 0)
     {
-        printk("[FAIL] ✗\n");
+        printk("[FAIL] FAIL\n");
         return false;
     }
 
@@ -367,12 +367,12 @@ static bool test_kill_syscall(void)
 
     if (signal_received == SIGUSR1)
     {
-        printk("  Signal delivered successfully [OK] ✓\n");
+        printk("  Signal delivered successfully [OK] OK\n");
         return true;
     }
     else
     {
-        printk("  [FAIL] ✗ Signal not received\n");
+        printk("  [FAIL] FAIL Signal not received\n");
         return false;
     }
 }
@@ -411,7 +411,7 @@ static bool test_sbrk_syscall(void)
 
     if (old_brk == new_brk)
     {
-        printk("[OK] ✓\n");
+        printk("[OK] OK\n");
 
         Process *current = process_current();
         if (current != NULL)
@@ -422,7 +422,7 @@ static bool test_sbrk_syscall(void)
     }
     else
     {
-        printk("[FAIL] ✗ Break mismatch\n");
+        printk("[FAIL] FAIL Break mismatch\n");
         return false;
     }
 }
@@ -433,9 +433,9 @@ static bool test_sbrk_syscall(void)
 void test_syscalls(void)
 {
     printk("\n");
-    printk("╔════════════════════════════════════════╗\n");
-    printk("║   System Call Test Suite               ║\n");
-    printk("╚════════════════════════════════════════╝\n");
+    printk("+----------------------------------------+\n");
+    printk("|   System Call Test Suite               |\n");
+    printk("+----------------------------------------+\n");
 
     uint32_t passed = 0;
     uint32_t total = 9;
@@ -478,16 +478,16 @@ void test_syscalls(void)
     }
 
     printk("\n");
-    printk("╔════════════════════════════════════════╗\n");
+    printk("+----------------------------------------+\n");
     if (passed == total)
     {
-        printk("║   ALL SYSCALL TESTS PASSED ✓           ║\n");
+        printk("|   ALL SYSCALL TESTS PASSED OK           |\n");
     }
     else
     {
-        printk("║   SOME SYSCALL TESTS FAILED ✗          ║\n");
+        printk("|   SOME SYSCALL TESTS FAILED FAIL          |\n");
     }
-    printk("╚════════════════════════════════════════╝\n");
+    printk("+----------------------------------------+\n");
     printk("\n");
     printk("Results: %d/%d tests passed\n", passed, total);
     printk("[INFO] Note: sys_exit test not performed (would halt the system)\n");

@@ -26,14 +26,14 @@ static bool test_process_has_page_directory(void)
     Process *p = process_create(dummy_process_func, "test_pd", 1000);
     if (p == NULL)
     {
-        printk("  [FAIL] ✗ Failed to create process\n");
+        printk("  [FAIL] FAIL Failed to create process\n");
         return false;
     }
 
     // Check that page directory was created
     if (p->memory.page_dir == NULL)
     {
-        printk("  [FAIL] ✗ Process has NULL page directory\n");
+        printk("  [FAIL] FAIL Process has NULL page directory\n");
         return false;
     }
 
@@ -42,11 +42,11 @@ static bool test_process_has_page_directory(void)
     // Check that CR3 is set correctly
     if (p->context.cr3 != (uint32_t)p->memory.page_dir)
     {
-        printk("  [FAIL] ✗ CR3 mismatch (CR3=%p, page_dir=%p)\n", (void *)p->context.cr3, p->memory.page_dir);
+        printk("  [FAIL] FAIL CR3 mismatch (CR3=%p, page_dir=%p)\n", (void *)p->context.cr3, p->memory.page_dir);
         return false;
     }
 
-    printk("  [OK] ✓ Page directory created and CR3 set correctly\n");
+    printk("  [OK] OK Page directory created and CR3 set correctly\n");
     return true;
 }
 
@@ -63,14 +63,14 @@ static bool test_process_isolation(void)
 
     if (p1 == NULL || p2 == NULL)
     {
-        printk("  [FAIL] ✗ Failed to create processes\n");
+        printk("  [FAIL] FAIL Failed to create processes\n");
         return false;
     }
 
     // Check that they have different page directories
     if (p1->memory.page_dir == p2->memory.page_dir)
     {
-        printk("  [FAIL] ✗ Processes share the same page directory\n");
+        printk("  [FAIL] FAIL Processes share the same page directory\n");
         printk("    P1 page_dir: %p\n", p1->memory.page_dir);
         printk("    P2 page_dir: %p\n", p2->memory.page_dir);
         return false;
@@ -78,7 +78,7 @@ static bool test_process_isolation(void)
 
     printk("  Process 1 page_dir: %p\n", p1->memory.page_dir);
     printk("  Process 2 page_dir: %p\n", p2->memory.page_dir);
-    printk("  [OK] ✓ Processes have separate page directories\n");
+    printk("  [OK] OK Processes have separate page directories\n");
     return true;
 }
 
@@ -93,7 +93,7 @@ static bool test_fork_page_directory(void)
     Process *parent = process_create(dummy_process_func, "parent", 1000);
     if (parent == NULL)
     {
-        printk("  [FAIL] ✗ Failed to create parent process\n");
+        printk("  [FAIL] FAIL Failed to create parent process\n");
         return false;
     }
 
@@ -103,7 +103,7 @@ static bool test_fork_page_directory(void)
     Process *child = process_fork(parent);
     if (child == NULL)
     {
-        printk("  [FAIL] ✗ Failed to fork process\n");
+        printk("  [FAIL] FAIL Failed to fork process\n");
         return false;
     }
 
@@ -112,18 +112,18 @@ static bool test_fork_page_directory(void)
     // Check that child has different page directory
     if (child->memory.page_dir == parent->memory.page_dir)
     {
-        printk("  [FAIL] ✗ Child shares parent's page directory\n");
+        printk("  [FAIL] FAIL Child shares parent's page directory\n");
         return false;
     }
 
     // Check that child's CR3 is set correctly
     if (child->context.cr3 != (uint32_t)child->memory.page_dir)
     {
-        printk("  [FAIL] ✗ Child CR3 mismatch\n");
+        printk("  [FAIL] FAIL Child CR3 mismatch\n");
         return false;
     }
 
-    printk("  [OK] ✓ Child has cloned page directory with correct CR3\n");
+    printk("  [OK] OK Child has cloned page directory with correct CR3\n");
     return true;
 }
 
@@ -137,14 +137,14 @@ static bool test_kernel_mappings(void)
     Process *p = process_create(dummy_process_func, "test_kernel", 1000);
     if (p == NULL || p->memory.page_dir == NULL)
     {
-        printk("  [FAIL] ✗ Failed to create process\n");
+        printk("  [FAIL] FAIL Failed to create process\n");
         return false;
     }
 
     PageDirectory *kernel_pd = get_kernel_page_directory();
     if (kernel_pd == NULL)
     {
-        printk("  [FAIL] ✗ Failed to get kernel page directory\n");
+        printk("  [FAIL] FAIL Failed to get kernel page directory\n");
         return false;
     }
 
@@ -171,12 +171,12 @@ static bool test_kernel_mappings(void)
 
     if (mappings_ok && copied_entries > 0)
     {
-        printk("  [OK] ✓ Kernel mappings preserved (%d entries)\n", copied_entries);
+        printk("  [OK] OK Kernel mappings preserved (%d entries)\n", copied_entries);
         return true;
     }
     else
     {
-        printk("  [FAIL] ✗ Kernel mappings not properly copied\n");
+        printk("  [FAIL] FAIL Kernel mappings not properly copied\n");
         return false;
     }
 }
@@ -191,7 +191,7 @@ static bool test_virt_to_phys(void)
     Process *p = process_create(dummy_process_func, "test_virt", 1000);
     if (p == NULL || p->memory.page_dir == NULL)
     {
-        printk("  [FAIL] ✗ Failed to create process\n");
+        printk("  [FAIL] FAIL Failed to create process\n");
         return false;
     }
 
@@ -201,11 +201,11 @@ static bool test_virt_to_phys(void)
 
     if (stack_phys == 0)
     {
-        printk("  [FAIL] ✗ Failed to translate stack address %p\n", (void *)stack_virt);
+        printk("  [FAIL] FAIL Failed to translate stack address %p\n", (void *)stack_virt);
         return false;
     }
 
-    printk("  Stack: virt=%p -> phys=%p [OK] ✓\n", (void *)stack_virt, (void *)stack_phys);
+    printk("  Stack: virt=%p -> phys=%p [OK] OK\n", (void *)stack_virt, (void *)stack_phys);
 
     // Test translation of heap address
     uint32_t heap_virt = p->memory.heap_start;
@@ -213,11 +213,11 @@ static bool test_virt_to_phys(void)
 
     if (heap_phys == 0)
     {
-        printk("  [FAIL] ✗ Failed to translate heap address %p\n", (void *)heap_virt);
+        printk("  [FAIL] FAIL Failed to translate heap address %p\n", (void *)heap_virt);
         return false;
     }
 
-    printk("  Heap: virt=%p -> phys=%p [OK] ✓\n", (void *)heap_virt, (void *)heap_phys);
+    printk("  Heap: virt=%p -> phys=%p [OK] OK\n", (void *)heap_virt, (void *)heap_phys);
 
     // Test unmapped address
     uint32_t unmapped_virt = 0x50000000;
@@ -225,12 +225,12 @@ static bool test_virt_to_phys(void)
 
     if (unmapped_phys != 0)
     {
-        printk("  [FAIL] ✗ Unmapped address translated to %p (should be 0)\n", (void *)unmapped_phys);
+        printk("  [FAIL] FAIL Unmapped address translated to %p (should be 0)\n", (void *)unmapped_phys);
         return false;
     }
 
-    printk("  Unmapped: virt=%p -> phys=0 [OK] ✓\n", (void *)unmapped_virt);
-    printk("  [OK] ✓ Address translation working correctly\n");
+    printk("  Unmapped: virt=%p -> phys=0 [OK] OK\n", (void *)unmapped_virt);
+    printk("  [OK] OK Address translation working correctly\n");
     return true;
 }
 
@@ -246,7 +246,7 @@ static bool test_context_switch_cr3(void)
 
     if (p1 == NULL || p2 == NULL)
     {
-        printk("  [FAIL] ✗ Failed to create processes\n");
+        printk("  [FAIL] FAIL Failed to create processes\n");
         return false;
     }
 
@@ -256,40 +256,40 @@ static bool test_context_switch_cr3(void)
     // Verify that each process has a unique CR3
     if (p1->context.cr3 == p2->context.cr3)
     {
-        printk("  [FAIL] ✗ Processes share the same CR3\n");
+        printk("  [FAIL] FAIL Processes share the same CR3\n");
         return false;
     }
-    printk("  [OK] ✓ Each process has unique CR3\n");
+    printk("  [OK] OK Each process has unique CR3\n");
 
     // Verify CR3 points to valid page directory (physical address)
     if (p1->context.cr3 == 0 || p2->context.cr3 == 0)
     {
-        printk("  [FAIL] ✗ Invalid CR3 (NULL)\n");
+        printk("  [FAIL] FAIL Invalid CR3 (NULL)\n");
         return false;
     }
 
     // Verify CR3 is page-aligned (bottom 12 bits should be 0)
     if ((p1->context.cr3 & 0xFFF) != 0 || (p2->context.cr3 & 0xFFF) != 0)
     {
-        printk("  [FAIL] ✗ CR3 not page-aligned\n");
+        printk("  [FAIL] FAIL CR3 not page-aligned\n");
         return false;
     }
-    printk("  [OK] ✓ CR3 values are valid and page-aligned\n");
+    printk("  [OK] OK CR3 values are valid and page-aligned\n");
 
     // Verify CR3 matches page_dir
     if (p1->context.cr3 != (uint32_t)p1->memory.page_dir)
     {
-        printk("  [FAIL] ✗ P1 CR3 mismatch with page_dir\n");
+        printk("  [FAIL] FAIL P1 CR3 mismatch with page_dir\n");
         return false;
     }
     if (p2->context.cr3 != (uint32_t)p2->memory.page_dir)
     {
-        printk("  [FAIL] ✗ P2 CR3 mismatch with page_dir\n");
+        printk("  [FAIL] FAIL P2 CR3 mismatch with page_dir\n");
         return false;
     }
-    printk("  [OK] ✓ CR3 matches page_dir for both processes\n");
+    printk("  [OK] OK CR3 matches page_dir for both processes\n");
 
-    printk("  [OK] ✓ CR3 configuration is correct\n");
+    printk("  [OK] OK CR3 configuration is correct\n");
     return true;
 }
 
@@ -299,9 +299,9 @@ static bool test_context_switch_cr3(void)
 void test_page_directories(void)
 {
     printk("\n");
-    printk("╔════════════════════════════════════════╗\n");
-    printk("║   Page Directory Test Suite            ║\n");
-    printk("╚════════════════════════════════════════╝\n");
+    printk("+----------------------------------------+\n");
+    printk("|   Page Directory Test Suite            |\n");
+    printk("+----------------------------------------+\n");
 
     uint32_t passed = 0;
     uint32_t total = 6;
@@ -332,16 +332,16 @@ void test_page_directories(void)
     }
 
     printk("\n");
-    printk("╔════════════════════════════════════════╗\n");
+    printk("+----------------------------------------+\n");
     if (passed == total)
     {
-        printk("║   ALL PAGE DIRECTORY TESTS PASSED ✓    ║\n");
+        printk("|   ALL PAGE DIRECTORY TESTS PASSED OK    |\n");
     }
     else
     {
-        printk("║   SOME PAGE DIRECTORY TESTS FAILED ✗   ║\n");
+        printk("|   SOME PAGE DIRECTORY TESTS FAILED FAIL   |\n");
     }
-    printk("╚════════════════════════════════════════╝\n");
+    printk("+----------------------------------------+\n");
     printk("\n");
     printk("Results: %d/%d tests passed\n\n", passed, total);
 }

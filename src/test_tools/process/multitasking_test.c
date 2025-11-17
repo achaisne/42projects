@@ -111,11 +111,11 @@ static bool test_basic_multitasking(void)
 
     if (task1 == NULL || task2 == NULL || task3 == NULL)
     {
-        printk("✗ Failed to create tasks\n");
+        printk("FAIL Failed to create tasks\n");
         return false;
     }
 
-    printk("✓ Created 3 concurrent tasks (PIDs: %u, %u, %u)\n", task1->pid, task2->pid, task3->pid);
+    printk("OK Created 3 concurrent tasks (PIDs: %u, %u, %u)\n", task1->pid, task2->pid, task3->pid);
 
     // Mark as already run to prevent real execution (test environment limitation)
     task1->has_run = true;
@@ -125,7 +125,7 @@ static bool test_basic_multitasking(void)
     // NOTE: Real multitasking test is disabled to avoid crashes in test environment
     // In a real scenario, these tasks would be executed by the scheduler
     printk("  [INFO] Real execution test skipped (would require proper memory mapping)\n");
-    printk("✓ Process creation and structure validated\n");
+    printk("OK Process creation and structure validated\n");
 
     // Clean up: mark processes as unused without calling process_exit()
     // (process_exit calls process_schedule which could try to execute them)
@@ -145,7 +145,7 @@ static bool test_scheduler_yield(void)
     Process *current = process_current();
     if (current == NULL)
     {
-        printk("✗ No current process\n");
+        printk("FAIL No current process\n");
         return false;
     }
 
@@ -162,13 +162,13 @@ static bool test_scheduler_yield(void)
     Process *after_yield = process_current();
     if (after_yield != NULL)
     {
-        printk("✓ Yield executed, current process: PID %u\n", after_yield->pid);
+        printk("OK Yield executed, current process: PID %u\n", after_yield->pid);
         scheduler_disable();
         return true;
     }
     else
     {
-        printk("✗ No current process after yield\n");
+        printk("FAIL No current process after yield\n");
         scheduler_disable();
         return false;
     }
@@ -186,11 +186,11 @@ static bool test_scheduler_block(void)
     Process *test_proc = process_create(dummy_task, "block_test", 1000);
     if (test_proc == NULL)
     {
-        printk("✗ Failed to create test process\n");
+        printk("FAIL Failed to create test process\n");
         return false;
     }
 
-    printk("✓ Created test process (PID: %u, state: %u)\n", test_proc->pid, test_proc->state);
+    printk("OK Created test process (PID: %u, state: %u)\n", test_proc->pid, test_proc->state);
 
     // Mark as already run to prevent real execution
     test_proc->has_run = true;
@@ -206,12 +206,12 @@ static bool test_scheduler_block(void)
     bool result = false;
     if (test_proc->state == PROCESS_READY)
     {
-        printk("✓ Block/unblock works correctly\n");
+        printk("OK Block/unblock works correctly\n");
         result = true;
     }
     else
     {
-        printk("✗ Process not in READY state after unblock\n");
+        printk("FAIL Process not in READY state after unblock\n");
         result = false;
     }
 
@@ -228,9 +228,9 @@ static bool test_scheduler_block(void)
 void test_scheduler(void)
 {
     printk("\n");
-    printk("╔═══════════════════════════════════════════════════════════╗\n");
-    printk("║           Scheduler & Multitasking Test Suite            ║\n");
-    printk("╚═══════════════════════════════════════════════════════════╝\n");
+    printk("+-----------------------------------------------------------+\n");
+    printk("|           Scheduler & Multitasking Test Suite            |\n");
+    printk("+-----------------------------------------------------------+\n");
 
     // Initialize process subsystem if not already done
     if (process_current() == NULL)
@@ -249,14 +249,14 @@ void test_scheduler(void)
     all_passed &= test_basic_multitasking();
 
     printk("\n");
-    printk("╔═══════════════════════════════════════════════════════════╗\n");
+    printk("+-----------------------------------------------------------+\n");
     if (all_passed)
     {
-        printk("║           All Scheduler Tests Passed ✓                   ║\n");
+        printk("|           All Scheduler Tests Passed OK                   |\n");
     }
     else
     {
-        printk("║           Some Scheduler Tests Failed ✗                  ║\n");
+        printk("|           Some Scheduler Tests Failed FAIL                  |\n");
     }
-    printk("╚═══════════════════════════════════════════════════════════╝\n");
+    printk("+-----------------------------------------------------------+\n");
 }

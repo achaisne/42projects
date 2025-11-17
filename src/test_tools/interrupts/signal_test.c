@@ -232,9 +232,9 @@ static bool test_uncatchable_signals(void)
 void test_signal_system(void)
 {
     printk("\n");
-    printk("╔════════════════════════════════════════╗\n");
-    printk("║       SIGNAL SYSTEM TEST SUITE         ║\n");
-    printk("╚════════════════════════════════════════╝\n");
+    printk("+----------------------------------------+\n");
+    printk("|       SIGNAL SYSTEM TEST SUITE         |\n");
+    printk("+----------------------------------------+\n");
     printk("\n");
 
     bool all_passed = true;
@@ -308,15 +308,15 @@ void test_signal_system(void)
     printk("\n");
     if (all_passed)
     {
-        printk("╔════════════════════════════════════════╗\n");
-        printk("║   ✓ ALL SIGNAL TESTS PASSED            ║\n");
-        printk("╚════════════════════════════════════════╝\n");
+        printk("+----------------------------------------+\n");
+        printk("|   OK ALL SIGNAL TESTS PASSED            |\n");
+        printk("+----------------------------------------+\n");
     }
     else
     {
-        printk("╔════════════════════════════════════════╗\n");
-        printk("║   ✗ SOME SIGNAL TESTS FAILED           ║\n");
-        printk("╚════════════════════════════════════════╝\n");
+        printk("+----------------------------------------+\n");
+        printk("|   FAIL SOME SIGNAL TESTS FAILED           |\n");
+        printk("+----------------------------------------+\n");
     }
     printk("\n");
 }

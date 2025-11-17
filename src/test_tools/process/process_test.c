@@ -168,21 +168,21 @@ void test_process_creation(void)
     Process *p1 = process_create(test_process_1, "test_proc_1", 1000);
     if (p1 != NULL)
     {
-        printk("✓ Created process 1 (PID: %u)\n", p1->pid);
+        printk("OK Created process 1 (PID: %u)\n", p1->pid);
     }
     else
     {
-        printk("✗ Failed to create process 1\n");
+        printk("FAIL Failed to create process 1\n");
     }
 
     Process *p2 = process_create(test_process_2, "test_proc_2", 1000);
     if (p2 != NULL)
     {
-        printk("✓ Created process 2 (PID: %u)\n", p2->pid);
+        printk("OK Created process 2 (PID: %u)\n", p2->pid);
     }
     else
     {
-        printk("✗ Failed to create process 2\n");
+        printk("FAIL Failed to create process 2\n");
     }
 }
 
@@ -193,21 +193,21 @@ void test_process_fork(void)
     Process *parent = process_create(test_process_1, "parent", 1000);
     if (parent == NULL)
     {
-        printk("✗ Failed to create parent process\n");
+        printk("FAIL Failed to create parent process\n");
         return;
     }
 
-    printk("✓ Created parent process (PID: %u)\n", parent->pid);
+    printk("OK Created parent process (PID: %u)\n", parent->pid);
 
     Process *child = process_fork(parent);
     if (child != NULL)
     {
-        printk("✓ Forked child process (PID: %u) from parent (PID: %u)\n", child->pid, parent->pid);
+        printk("OK Forked child process (PID: %u) from parent (PID: %u)\n", child->pid, parent->pid);
         printk("  Child parent PID: %u\n", child->parent ? child->parent->pid : 0);
     }
     else
     {
-        printk("✗ Failed to fork process\n");
+        printk("FAIL Failed to fork process\n");
     }
 }
 
@@ -218,14 +218,14 @@ void test_process_wait(void)
     Process *parent = process_create(test_process_1, "parent", 1000);
     if (parent == NULL)
     {
-        printk("✗ Failed to create parent process\n");
+        printk("FAIL Failed to create parent process\n");
         return;
     }
 
     Process *child = process_create(test_process_child, "child", 1000);
     if (child == NULL)
     {
-        printk("✗ Failed to create child process\n");
+        printk("FAIL Failed to create child process\n");
         return;
     }
 
@@ -263,11 +263,11 @@ void test_process_wait(void)
 
     if (result == (int32_t)expected_pid)
     {
-        printk("✓ Parent successfully waited for child (exit code: %d)\n", status);
+        printk("OK Parent successfully waited for child (exit code: %d)\n", status);
     }
     else
     {
-        printk("✗ Failed to wait for child\n");
+        printk("FAIL Failed to wait for child\n");
     }
 }
 
@@ -278,7 +278,7 @@ void test_process_signals(void)
     Process *p = process_create(test_process_1, "signal_test", 1000);
     if (p == NULL)
     {
-        printk("✗ Failed to create process\n");
+        printk("FAIL Failed to create process\n");
         return;
     }
 
@@ -287,35 +287,35 @@ void test_process_signals(void)
     // Set signal handler
     if (process_set_signal_handler(p, SIGUSR1, test_signal_handler))
     {
-        printk("✓ Set signal handler for SIGUSR1\n");
+        printk("OK Set signal handler for SIGUSR1\n");
     }
     else
     {
-        printk("✗ Failed to set signal handler\n");
+        printk("FAIL Failed to set signal handler\n");
     }
 
     // Queue signal
     if (process_queue_signal(p, SIGUSR1, NULL))
     {
-        printk("✓ Queued SIGUSR1 to process\n");
+        printk("OK Queued SIGUSR1 to process\n");
     }
     else
     {
-        printk("✗ Failed to queue signal\n");
+        printk("FAIL Failed to queue signal\n");
     }
 
     // Deliver signals
     process_deliver_signals(p, NULL);
-    printk("✓ Delivered pending signals\n");
+    printk("OK Delivered pending signals\n");
 
     // Test kill
     if (process_kill(p->pid, SIGUSR2) == 0)
     {
-        printk("✓ Sent SIGUSR2 to process\n");
+        printk("OK Sent SIGUSR2 to process\n");
     }
     else
     {
-        printk("✗ Failed to send signal\n");
+        printk("FAIL Failed to send signal\n");
     }
 }
 
@@ -326,7 +326,7 @@ void test_process_memory(void)
     Process *p = process_create(test_process_1, "memory_test", 1000);
     if (p == NULL)
     {
-        printk("✗ Failed to create process\n");
+        printk("FAIL Failed to create process\n");
         return;
     }
 
@@ -337,22 +337,22 @@ void test_process_memory(void)
     void *addr = process_mmap(p, PAGE_SIZE * 2);
     if (addr != NULL)
     {
-        printk("✓ Allocated memory at 0x%x (2 pages)\n", (uint32_t)addr);
+        printk("OK Allocated memory at 0x%x (2 pages)\n", (uint32_t)addr);
         printk("  New heap break: 0x%x\n", p->memory.heap_break);
     }
     else
     {
-        printk("✗ Failed to allocate memory\n");
+        printk("FAIL Failed to allocate memory\n");
     }
 
     // Free memory
     if (process_munmap(p, addr, PAGE_SIZE * 2) == 0)
     {
-        printk("✓ Freed memory at 0x%x\n", (uint32_t)addr);
+        printk("OK Freed memory at 0x%x\n", (uint32_t)addr);
     }
     else
     {
-        printk("✗ Failed to free memory\n");
+        printk("FAIL Failed to free memory\n");
     }
 }
 
@@ -363,11 +363,11 @@ void test_exec_fn(void)
     int32_t pid = exec_fn(0, test_process_1, 0);
     if (pid != -1)
     {
-        printk("✓ Executed function as process (PID: %d)\n", pid);
+        printk("OK Executed function as process (PID: %d)\n", pid);
     }
     else
     {
-        printk("✗ Failed to execute function\n");
+        printk("FAIL Failed to execute function\n");
     }
 }
 
@@ -389,11 +389,11 @@ void test_multitasking(void)
 
     if (pa == NULL || pb == NULL || pc == NULL)
     {
-        printk("✗ Failed to create processes for multitasking test\n");
+        printk("FAIL Failed to create processes for multitasking test\n");
         return;
     }
 
-    printk("✓ Created 3 processes:\n");
+    printk("OK Created 3 processes:\n");
     printk("  - Process A (PID: %u)\n", pa->pid);
     printk("  - Process B (PID: %u)\n", pb->pid);
     printk("  - Process C (PID: %u)\n", pc->pid);
@@ -414,22 +414,22 @@ void test_multitasking(void)
     scheduler_disable();
 
     // Show final counters as proof of concurrent execution
-    printk("\n╔═══════════════════════════════════════════════════╗\n");
-    printk("║         MULTITASKING PROOF - Final Counters       ║\n");
-    printk("╠═══════════════════════════════════════════════════╣\n");
-    printk("║ Process A counter: %10u                    ║\n", process_a_counter);
-    printk("║ Process B counter: %10u                    ║\n", process_b_counter);
-    printk("║ Process C counter: %10u                    ║\n", process_c_counter);
-    printk("╚═══════════════════════════════════════════════════╝\n");
+    printk("\n+---------------------------------------------------+\n");
+    printk("|         MULTITASKING PROOF - Final Counters       |\n");
+    printk("+---------------------------------------------------+\n");
+    printk("| Process A counter: %10u                    |\n", process_a_counter);
+    printk("| Process B counter: %10u                    |\n", process_b_counter);
+    printk("| Process C counter: %10u                    |\n", process_c_counter);
+    printk("+---------------------------------------------------+\n");
 
     if (process_a_counter > 0 && process_b_counter > 0 && process_c_counter > 0)
     {
-        printk("\n✓ SUCCESS: All processes executed concurrently!\n");
+        printk("\nOK SUCCESS: All processes executed concurrently!\n");
         printk("  The interleaved output proves multitasking is working.\n");
     }
     else
     {
-        printk("\n✗ FAILURE: Not all processes executed\n");
+        printk("\nFAIL FAILURE: Not all processes executed\n");
     }
 }
 
@@ -448,11 +448,11 @@ void test_scheduling_order(void)
 
     if (p1 == NULL || p2 == NULL)
     {
-        printk("✗ Failed to create processes\n");
+        printk("FAIL Failed to create processes\n");
         return;
     }
 
-    printk("✓ Created processes: PID %u and PID %u\n", p1->pid, p2->pid);
+    printk("OK Created processes: PID %u and PID %u\n", p1->pid, p2->pid);
 
     // Enable scheduler
     scheduler_enable();
@@ -467,7 +467,7 @@ void test_scheduling_order(void)
 
     scheduler_disable();
 
-    printk("\n✓ Scheduling test completed\n");
+    printk("\nOK Scheduling test completed\n");
     printk("  Process 1 counter: %u\n", process_a_counter);
     printk("  Process 2 counter: %u\n", process_b_counter);
 }
@@ -475,9 +475,9 @@ void test_scheduling_order(void)
 void test_processes(void)
 {
     printk("\n");
-    printk("╔═══════════════════════════════════════════════════════════╗\n");
-    printk("║           Process Subsystem Test Suite                   ║\n");
-    printk("╚═══════════════════════════════════════════════════════════╝\n");
+    printk("+-----------------------------------------------------------+\n");
+    printk("|           Process Subsystem Test Suite                   |\n");
+    printk("+-----------------------------------------------------------+\n");
     printk("\n");
 
     // Initialize process subsystem
@@ -493,9 +493,9 @@ void test_processes(void)
     test_exec_fn();
 
     printk("\n");
-    printk("╔═══════════════════════════════════════════════════════════╗\n");
-    printk("║           CRITICAL: Multitasking Demonstration           ║\n");
-    printk("╚═══════════════════════════════════════════════════════════╝\n");
+    printk("+-----------------------------------------------------------+\n");
+    printk("|           CRITICAL: Multitasking Demonstration           |\n");
+    printk("+-----------------------------------------------------------+\n");
     printk("\n");
 
     // Run multitasking tests (with scheduler enabled)
@@ -503,8 +503,8 @@ void test_processes(void)
     test_scheduling_order();
 
     printk("\n");
-    printk("╔═══════════════════════════════════════════════════════════╗\n");
-    printk("║           Process Tests Complete                         ║\n");
-    printk("╚═══════════════════════════════════════════════════════════╝\n");
+    printk("+-----------------------------------------------------------+\n");
+    printk("|           Process Tests Complete                         |\n");
+    printk("+-----------------------------------------------------------+\n");
     printk("\n");
 }

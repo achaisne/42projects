@@ -164,9 +164,9 @@ static void test_edge_cases(void)
 void run_memory_tests(void)
 {
     printk("\n");
-    printk("╔════════════════════════════════════════╗\n");
-    printk("║   MEMORY & ALLOCATOR TEST SUITE        ║\n");
-    printk("╚════════════════════════════════════════╝\n");
+    printk("+----------------------------------------+\n");
+    printk("|   MEMORY & ALLOCATOR TEST SUITE        |\n");
+    printk("+----------------------------------------+\n");
     printk("\n");
 
     // Allocator tests
@@ -265,8 +265,8 @@ void run_memory_tests(void)
     printk("[MEMTEST] Mapping/unmapping test done\n");
 
     printk("\n");
-    printk("╔════════════════════════════════════════╗\n");
-    printk("║   MEMORY TESTS COMPLETED               ║\n");
-    printk("╚════════════════════════════════════════╝\n");
+    printk("+----------------------------------------+\n");
+    printk("|   MEMORY TESTS COMPLETED               |\n");
+    printk("+----------------------------------------+\n");
     printk("\n");
 }
