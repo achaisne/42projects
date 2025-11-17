@@ -147,6 +147,14 @@ void *vbrk(uint32_t increment);
 void memory_init(void);
 
 /**
+ * @brief Reset kmalloc/vmalloc allocators (for testing purposes)
+ * @warning This function is ONLY for testing. It resets the internal state
+ *          of the allocators without freeing any physical pages.
+ *          DO NOT use in production code.
+ */
+void memory_allocator_reset(void);
+
+/**
  * @brief Allocate a physical memory page
  * @return Physical address of the allocated page
  */

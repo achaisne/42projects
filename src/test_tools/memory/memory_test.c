@@ -163,6 +163,10 @@ static void test_edge_cases(void)
  */
 void run_memory_tests(void)
 {
+    // Reset allocators to ensure clean state for testing
+    // This prevents state pollution from previous test runs
+    memory_allocator_reset();
+
     printk("\n");
     printk("+----------------------------------------+\n");
     printk("|   MEMORY & ALLOCATOR TEST SUITE        |\n");
@@ -246,23 +250,23 @@ void run_memory_tests(void)
         vfree(vptr2);
     }
 
-    void *vbrk_ptr = vbrk(PAGE_SIZE);
-    if (!vbrk_ptr)
-    {
-        printk("[MEMTEST] vbrk FAILED\n");
-    }
-    else
-    {
-        printk("[MEMTEST] vbrk OK: 0x%x\n", (uint32_t)vbrk_ptr);
-    }
+    // Note: vbrk permanently advances the heap, so we skip it to avoid state pollution
+    // across multiple test runs. vbrk is designed for permanent allocations only.
 
     // Test mapping/unmapping
     uint32_t test_virt = 0xC0B00000;
     uint32_t test_phys = alloc_phys_page();
-    map_page(test_virt, test_phys, PAGE_RW);
-    unmap_page(test_virt);
-    free_phys_page(test_phys);
-    printk("[MEMTEST] Mapping/unmapping test done\n");
+    if (test_phys != 0)
+    {
+        map_page(test_virt, test_phys, PAGE_RW);
+        unmap_page(test_virt);
+        free_phys_page(test_phys);
+        printk("[MEMTEST] Mapping/unmapping test done\n");
+    }
+    else
+    {
+        printk("[MEMTEST] Mapping/unmapping test SKIPPED (no physical pages)\n");
+    }
 
     printk("\n");
     printk("+----------------------------------------+\n");

@@ -29,9 +29,10 @@ static uint8_t phys_bitmap[PHYS_PAGES / 8] = {0};
  */
 typedef struct MemBlock
 {
-    uint32_t magic;        ///< Magic number for validation (0x4D454D42 = "MEMB")
-    uint32_t size;         ///< Size of the block (excluding header)
-    bool is_free;          ///< true if block is free, false if allocated
+    uint32_t magic; ///< Magic number for validation (0x4D454D42 = "MEMB")
+    uint32_t size;  ///< Size of the block (excluding header)
+    bool is_free;   ///< true if block is free, false if allocated
+    // uint8_t padding[3];    ///< Padding to align structure to 8 bytes
     struct MemBlock *next; ///< Pointer to next block in the list
     struct MemBlock *prev; ///< Pointer to previous block in the list
 } MemBlock;
@@ -556,6 +557,21 @@ void memory_init(void)
     asm volatile("mov %0, %%cr3" : : "r"(cr0));
 
     printk("[MEMORY] Paging enabled: identity (0x0->0x0) + direct mapping (0xC0000000->0x0, 64MB)\n");
+}
+
+/**
+ * @brief Reset kmalloc/vmalloc allocators (for testing purposes)
+ * @warning This function is ONLY for testing. It resets the internal state
+ *          of the allocators without freeing any physical pages.
+ *          DO NOT use in production code.
+ */
+void memory_allocator_reset(void)
+{
+    kmalloc_head = NULL;
+    vmalloc_head = NULL;
+    kernel_heap_brk = 0;
+    vmalloc_brk = 0;
+    vmalloc_count = 0;
 }
 
 /**
