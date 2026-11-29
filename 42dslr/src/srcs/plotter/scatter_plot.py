@@ -10,13 +10,13 @@ def find_most_similar_features_by_correlation(
     data: pd.DataFrame,
 ) -> tuple[str, str, float]:
     correlation = data.corr(method="pearson")
-    abs_correlation = correlation.abs()
-    np.fill_diagonal(abs_correlation.values, np.nan)
+    abs_correlation = correlation.abs().to_numpy(copy=True)
+    np.fill_diagonal(abs_correlation, np.nan)
     max_location = np.unravel_index(
-        np.nanargmax(abs_correlation.values), abs_correlation.shape
+        np.nanargmax(abs_correlation), abs_correlation.shape
     )
-    feature_x = abs_correlation.index[max_location[0]]
-    feature_y = abs_correlation.columns[max_location[1]]
+    feature_x = correlation.index[max_location[0]]
+    feature_y = correlation.columns[max_location[1]]
     signed_corr_value = correlation.loc[feature_x, feature_y]
     return feature_x, feature_y, float(signed_corr_value)
 

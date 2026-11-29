@@ -1,4 +1,5 @@
 #include "socket.h"
+#include <linux/icmp.h>  // for ICMP_FILTER and ICMP_ECHO
 #include <netinet/in.h>  // for IPPROTO_ICMP
 #include <stdio.h>       // for perror
 #include <stdlib.h>      // for exit
@@ -28,5 +29,13 @@ void setSocket()
 	stat.sockfd = socket(AF_INET, SOCK_RAW, IPPROTO_ICMP);
 	if (stat.sockfd < 0)
 		return (perror("socket"), exit(1));
+	/* A raw socket also sees the outgoing echo request on loopback. */
+	struct icmp_filter filter = { .data = 1U << ICMP_ECHO };
+	if (setsockopt(stat.sockfd, SOL_RAW, ICMP_FILTER, &filter, sizeof(filter)) < 0)
+	{
+		perror("setsockopt ICMP_FILTER");
+		close(stat.sockfd);
+		exit(1);
+	}
 	setSocketTimeOut(stat.sockfd);
 }

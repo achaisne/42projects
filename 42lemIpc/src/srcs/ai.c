@@ -10,7 +10,7 @@ static int getMsgid()
     static int msgid = -1;
     if (msgid == -1)
     {
-        key_t key = ftok(".gitmodules", 130);
+        key_t key = ftok(".", 130);
         if (key == -1)
             perror("ftok");
         msgid = msgget(key, IPC_CREAT | 0666);

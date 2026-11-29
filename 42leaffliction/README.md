@@ -11,7 +11,7 @@ cd src
 make
 ```
 
-Place your dataset in `data/images/` under [`src/`](src/), with one subdirectory per class. Supply your own dataset.
+Place your dataset in `data/images/` under [`src/`](src/), with one subdirectory per class. Supply your own dataset. The first training run downloads pretrained ResNet-18 weights if they are absent from the local cache.
 
 ## Usage
 

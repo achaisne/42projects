@@ -12,6 +12,6 @@ int main(int argc, char *argv[])
     d.shuffle();
     d.splitData(0.2);
     if (!d.saveDatasetObject(argv[2]))
-        return (std::cout << "Error during the saving of " << argv[3] << std::endl, 1);
+        return (std::cout << "Error during the saving of " << argv[2] << std::endl, 1);
     return (0);
 }

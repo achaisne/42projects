@@ -94,6 +94,6 @@ if __name__ == "__main__":
             except KeyboardInterrupt:
                 pass
         except:
-            print("An error occured during process launch")
+            print("An error occurred during process launch")
     except Exception:
         usage(1)

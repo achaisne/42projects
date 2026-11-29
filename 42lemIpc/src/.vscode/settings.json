@@ -4,7 +4,6 @@
     },
     "files.associations": {
         "unistd.h": "c",
-        "ft_printf.h": "c",
         "termios.h": "c",
         "player.h": "c",
         "main.h": "c",

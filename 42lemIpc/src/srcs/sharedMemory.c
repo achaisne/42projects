@@ -6,7 +6,6 @@
 #include <sys/shm.h>
 #include <stdio.h>
 #include <signal.h>
-#include "42libft/ft_printf/ft_printf.h"
 
 static void initMap()
 {
@@ -50,7 +49,7 @@ static bool shmAlreadyExist(int key)
 
 bool initSharedMemory()
 {
-	key_t key = ftok(".gitmodules", 130);
+	key_t key = ftok(".", 130);
 	if (key == -1)
 		return (perror("ftok"), false);
 	int shm_id = shmget(key, sizeof(t_shared), IPC_CREAT | IPC_EXCL | 0666);
@@ -74,7 +73,7 @@ void destroySharedMemory()
 
 void destroyMSGQueue()
 {
-	key_t key = ftok(".gitmodules", 130);
+	key_t key = ftok(".", 130);
 	if (key == -1)
 		perror("ftok");
 	else

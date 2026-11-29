@@ -2,7 +2,7 @@
 #include "sharedMemory.h"
 #include "main.h"
 #include "game.h"
-#include "42libft/ft_printf/ft_printf.h"
+#include <stdio.h>
 #include <unistd.h>
 #include <signal.h>
 
@@ -27,7 +27,7 @@ static const char *colorFor(char c)
 
 static void termGoto(size_t row, size_t col)
 {
-    ft_printf("\033[%d;%dH", (int)row, (int)col);
+    dprintf(STDOUT_FILENO, "\033[%d;%dH", (int)row, (int)col);
 }
 
 static void drawCell(size_t y, size_t x, char c)
@@ -36,12 +36,12 @@ static void drawCell(size_t y, size_t x, char c)
     size_t row = y + 1;
     size_t start_col = x * 3 + 1;
     termGoto(row, start_col);
-    ft_printf(" %s%c\033[0m ", col, c);
+    dprintf(STDOUT_FILENO, " %s%c\033[0m ", col, c);
 }
 
 static void fullDraw(char last[MAP_HEIGHT][MAP_WIDTH], int *p_init)
 {
-    ft_printf("\033[2J\033[H");
+    dprintf(STDOUT_FILENO, "\033[2J\033[H");
     for (size_t y = 0; y < (size_t)MAP_HEIGHT; y++)
     {
         for (size_t x = 0; x < (size_t)MAP_WIDTH; x++)
@@ -52,7 +52,7 @@ static void fullDraw(char last[MAP_HEIGHT][MAP_WIDTH], int *p_init)
         }
     }
     termGoto(MAP_HEIGHT + 1, 1);
-    ft_printf("\n");
+    dprintf(STDOUT_FILENO, "\n");
     *p_init = 1;
 }
 

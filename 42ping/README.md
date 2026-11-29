@@ -4,7 +4,7 @@ An IPv4 implementation of ping in C. It sends ICMP echo requests and reports rep
 
 ## Installation
 
-You need Make and GCC.
+You need Linux, Make, and GCC.
 
 ```bash
 cd src

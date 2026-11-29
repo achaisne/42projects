@@ -4,7 +4,8 @@
 #include "sharedMemory.h"
 #include "move.h"
 #include "ai.h"
-#include "42libft/ft_printf/ft_printf.h"
+#include <stdio.h>
+#include <stdlib.h>
 #include <signal.h>
 #include <unistd.h>
 
@@ -78,13 +79,13 @@ static int initPlayer(char team)
 {
 	sem_wait(&shared->semInit);
 	if (shared->isGameStarted)
-		return (sem_post(&shared->semInit), ft_printf("The game already started, sorry"), 0);
+		return (sem_post(&shared->semInit), dprintf(STDOUT_FILENO, "The game already started, sorry"), 0);
 	if (shared->nextPlayerId == MAX_PLAYER)
-		return (sem_post(&shared->semInit), ft_printf("Max number of player reached"), 0);
+		return (sem_post(&shared->semInit), dprintf(STDOUT_FILENO, "Max number of player reached"), 0);
 	t_player *p = &shared->players[shared->nextPlayerId];
 	p->symbole = team;
 	if (!initPlayerPosition(p))
-		return (sem_post(&shared->semInit), ft_printf("Can't find a valid position for the player"), 0);
+		return (sem_post(&shared->semInit), dprintf(STDOUT_FILENO, "Can't find a valid position for the player"), 0);
 	p->playerId = shared->nextPlayerId;
 	playerId = p->playerId;
 	shared->map[p->y][p->x] = p->symbole;

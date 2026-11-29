@@ -1,8 +1,8 @@
 #include "initPlayer.h"
 #include "initDisplayer.h"
 #include "main.h"
-#include "42libft/ft_base/libft.h"
-#include "42libft/ft_printf/ft_printf.h"
+#include <stdio.h>
+#include <stdlib.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -32,13 +32,13 @@ int main(int argc, char const *argv[])
     else if (argc == 2)
     {
         if (!isValidTeam(argv[1][0]))
-            return (ft_printf("Invalid team symbol. Use 1-9, A-Z, or a-i (max %d teams)\n", MAX_TEAM), 1);
+            return (dprintf(STDOUT_FILENO, "Invalid team symbol. Use 1-9, A-Z, or a-i (max %d teams)\n", MAX_TEAM), 1);
         if (!launchPlayer(argv[1][0]))
             return (1);
         return (0);
     }
     else
     {
-        return (ft_printf("Usage error: ./program [a-zA-Z]"), 1);
+        return (dprintf(STDOUT_FILENO, "Usage error: ./program [a-zA-Z]"), 1);
     }
 }

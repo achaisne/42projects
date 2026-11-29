@@ -4,14 +4,11 @@ A multiplayer terminal game in which separate processes coordinate through Syste
 
 ## Installation
 
-You need Git, GCC, Make, System V IPC support, and Python 3 for the launcher.
-
-The original `usercrixus/42libft` submodule is currently unavailable. If you have access to a copy containing commit `b26481d07e86a56ccd07c2c6ce3fae0d2d03eca7`, set its URL in the repository root's `.gitmodules`. From the repository root, run:
+You need GCC, Make, Python 3, and a Unix-like system with System V IPC support.
 
 ```bash
-git submodule sync
-git submodule update --init
-make -C 42lemIpc/src
+cd src
+make
 ```
 
 ## Usage
