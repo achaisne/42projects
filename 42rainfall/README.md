@@ -1,3 +1,7 @@
+# 42rainfall
+
+The project files and [subject](src/en.subject.pdf) are in [`src/`](src/).
+
 achaisne impaire stony pair
 
 How to start:

@@ -1,3 +1,7 @@
+# 42leaffliction
+
+Project files are in [`src/`](src/). Run the commands below from that directory.
+
 ```bash
 make reset
 ```

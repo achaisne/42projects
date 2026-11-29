@@ -1,4 +1,8 @@
-# 42lemipc
+# 42lemIpc
+
+Project files are in [`src/`](src/). Run the commands below from that directory.
+
+Builds require the `42libft` submodule. Its original GitHub repository is currently unavailable.
 
 Simple multi‑process arena using System V IPC (shared memory, semaphores, messages).
 Each player is its own process, belongs to a team, and moves on a grid; a

@@ -1,5 +1,7 @@
 # 📚 Multilayer Perceptron C++ Framework
 
+Project files are in [`src/`](src/). Run the commands below from that directory.
+
 This project implements a Multilayer Perceptron (MLP) in C++, including modules for data loading, training, inference, and evaluation.
 📁 Project Structure
 

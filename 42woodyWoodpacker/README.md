@@ -1,3 +1,7 @@
+# 42woodyWoodpacker
+
+Project files are in [`src/`](src/). Run the commands below from that directory.
+
     chaisneau@chaisneau:~/Documents/42/projects/42woodyWoodpacker$ objdump -D resources/sample64 | tail -f -n 20
     0000000000000000 <.comment>:
       0:   47                      rex.RXB

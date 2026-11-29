@@ -1,5 +1,7 @@
 # Hogwarts Features Explorer
 
+Project files are in [`src/`](src/). Run the commands below from that directory.
+
 ## 📖 About
 This project is a small toolkit to **analyze, visualize, and model Hogwarts students’ features**.  
 It has two main goals:

@@ -1,3 +1,7 @@
+# 42kfs
+
+Project files are in [`src/`](src/). Run the commands below from that directory.
+
 KFS — tiny 32‑bit Multiboot kernel
 
 Overview

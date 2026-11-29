@@ -1,6 +1,6 @@
 # 42project
 
-Ce dépôt regroupe mes projets de l’école 42. Chaque dossier contient les fichiers et la documentation du projet. L’historique Git d’origine est accessible depuis la branche principale.
+Ce dépôt regroupe mes projets de l’école 42. Chaque projet a un `README.md` à sa racine et place ses fichiers de travail dans `src/`. L’historique Git d’origine est accessible depuis la branche principale.
 
 - [42dslr](42dslr/)
 - [42kfs](42kfs/)
