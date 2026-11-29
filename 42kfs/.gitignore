@@ -1,0 +1,12 @@
+obj/
+boot/kfs
+iso/
+kfs.iso
+# Compiled objects and deps
+*.o
+*.d
+# Editor/OS cruft
+*.swp
+*.swo
+.DS_Store
+core
