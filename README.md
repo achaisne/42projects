@@ -1,4 +1,4 @@
-# 42porjects
+# 42projects
 
 A collection of nine projects from 42 School. Each project has a README at its root and keeps its working files under `src/`. The original Git histories are part of the main branch.
 
