@@ -1,0 +1,11 @@
+albumentations
+Pillow
+matplotlib
+torch
+torchvision
+numpy==2.0.0
+plantcv==4.9
+flake8
+altair==5.0.1
+tqdm
+PyQt6
