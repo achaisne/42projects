@@ -4,7 +4,7 @@ Coursework from 42 School on binary security and reverse engineering. This repos
 
 ## Installation
 
-Download or clone `42project` and open [`src/`](src/). The study materials are readable directly from the checkout.
+Download or clone `42porjects` and open [`src/`](src/). The study materials are readable directly from the checkout.
 
 ## Usage
 
