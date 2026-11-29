@@ -1,9 +1,20 @@
 # 42ping
 
-A C implementation of ping for measuring reachability and round-trip time.
+An IPv4 implementation of ping in C. It sends ICMP echo requests and reports replies, round-trip times, and packet loss.
 
-## Build
+## Installation
 
-From this project directory, run `make -C src`. The executable is written to `src/ft_ping`.
+You need Make and GCC.
 
-The [source files and Makefile](src/) and the [project subject](src/en.subject.pdf) are under `src/`.
+```bash
+cd src
+make
+```
+
+## Usage
+
+From [`src/`](src/), test the local loopback interface. The program needs permission to open a raw ICMP socket. Press Ctrl+C to stop it and display the summary.
+
+```bash
+./ft_ping 127.0.0.1
+```

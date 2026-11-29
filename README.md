@@ -1,15 +1,17 @@
 # 42project
 
-Ce dépôt regroupe mes projets de l’école 42. Chaque projet a un `README.md` à sa racine et place ses fichiers de travail dans `src/`. L’historique Git d’origine est accessible depuis la branche principale.
+A collection of nine projects from 42 School. Each project has a README at its root and keeps its working files under `src/`. The original Git histories are part of the main branch.
 
-- [42dslr](42dslr/)
-- [42kfs](42kfs/)
-- [42leaffliction](42leaffliction/)
-- [42lemIpc](42lemIpc/)
-- [42multilayerPerceptron](42multilayerPerceptron/)
-- [42ping](42ping/)
-- [42rainfall](42rainfall/)
-- [42traceroute](42traceroute/)
-- [42woodyWoodpacker](42woodyWoodpacker/)
+## Projects
 
-`42lemIpc` référence le commit `b26481d07e86a56ccd07c2c6ce3fae0d2d03eca7` de `usercrixus/42libft`. Ce dépôt est actuellement inaccessible. Si tu as accès à une copie contenant ce commit, configure son URL dans `.gitmodules` avant de lancer `git submodule update --init` à la racine.
+| Project | Description |
+| --- | --- |
+| [42dslr](42dslr/) | Data exploration and logistic regression |
+| [42kfs](42kfs/) | A 32-bit x86 kernel |
+| [42leaffliction](42leaffliction/) | Plant leaf image classification |
+| [42lemIpc](42lemIpc/) | A multiplayer terminal game using System V IPC |
+| [42multilayerPerceptron](42multilayerPerceptron/) | A multilayer perceptron in C++ |
+| [42ping](42ping/) | An IPv4 ping implementation |
+| [42rainfall](42rainfall/) | Binary security coursework and study notes |
+| [42traceroute](42traceroute/) | An IPv4 traceroute implementation |
+| [42woodyWoodpacker](42woodyWoodpacker/) | A study of ELF executable packing |

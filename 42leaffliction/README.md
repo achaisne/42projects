@@ -1,67 +1,30 @@
 # 42leaffliction
 
-Project files are in [`src/`](src/). Run the commands below from that directory.
+A Python project for classifying plant leaf images. It analyzes class distributions, prepares image datasets, and trains a model for prediction.
+
+## Installation
+
+You need Python 3 with `venv` and Make. The default target creates a virtual environment and installs the listed dependencies.
 
 ```bash
-make reset
-```
-
-## Create virtual env
-```bash
+cd src
 make
 ```
 
-## Check norm
-```bash
-make norm
-```
+Place your dataset in `data/images/` under [`src/`](src/), with one subdirectory per class. Supply your own dataset.
 
+## Usage
 
-## Distribution
+From `src/`, inspect the dataset, transform the images, and train the model:
 
 ```bash
 make distribution
-```
-
-## Augmentation
-
-on a single image:
-```bash
-python -m srcs.Augmentation.Augmentation [img_path]
-```
-
-on the whole dataset:
-```bash
-make augmentation
-```
-
-or for more precise instructions
-```bash
-python -m srcs.Augmentation.Transformation -d [on/off] -n 6 -s {outdir} {path_to_image}
-```
-
-```bash
-make distribution
-```
-
-then:
-```bash
 make transformation
+make train EPOCHS=1 BATCH_SIZE=16
 ```
 
-## Training
+Run prediction with an image stem from your transformed dataset. Replace the example path with your own and omit the file extension.
 
 ```bash
-make train NAME_TAIL="_original" EPOCHS=1 BATCH_SIZE=16
-```
-
-## Predict
-
-```bash
-make predict IMG_STEM="data/images_transformed/Apple_Black_rot/image (1)" NAME_TAIL="_original"
-```
-
-## Check dataset signature
-```bash
-make signature
+make predict IMG_STEM="data/images_transformed/Apple_Black_rot/image (1)"
 ```

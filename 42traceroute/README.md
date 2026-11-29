@@ -1,9 +1,21 @@
 # 42traceroute
 
-A C implementation of traceroute for displaying the network hops to a destination.
+An IPv4 implementation of traceroute in C. It uses UDP probes and ICMP replies to display the network hops toward a destination.
 
-## Build
+## Installation
 
-From this project directory, run `make -C src`. The executable is written to `src/ft_traceroute`.
+You need Make and a C11 compiler.
 
-The [source files and Makefile](src/) and the [project subject](src/en.subject.pdf) are under `src/`.
+```bash
+cd src
+make
+```
+
+## Usage
+
+From [`src/`](src/), use `--help` for command options or pass a hostname or an IPv4 address. Tracing requires permission to open a raw ICMP socket.
+
+```bash
+./ft_traceroute --help
+./ft_traceroute 127.0.0.1
+```

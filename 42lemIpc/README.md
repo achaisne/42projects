@@ -1,32 +1,23 @@
 # 42lemIpc
 
-Project files are in [`src/`](src/). Run the commands below from that directory.
+A multiplayer terminal game in which separate processes coordinate through System V shared memory, semaphores, and message queues. A separate process displays the board.
 
-Builds require the `42libft` submodule. Its original GitHub repository is currently unavailable.
+## Installation
 
-Simple multi‑process arena using System V IPC (shared memory, semaphores, messages).
-Each player is its own process, belongs to a team, and moves on a grid; a
-displayer renders the board in the terminal. Goal: teams coordinate via IPC to
-outnumber/eliminate opponents until one team remains.
+You need Git, GCC, Make, System V IPC support, and Python 3 for the launcher.
 
-Build & Run
-- Build: `make`
-- Quick start (spawns players then the displayer): `./launch.py <teams> <players_per_team>`
-  - Example: `./launch.py 3 4`
-- Manual run:
-  - Displayer: `./lemipc`
-  - Player (AI): `./lemipc X` where `X` is the team symbol (e.g. `1`, `A`).
+The original `usercrixus/42libft` submodule is currently unavailable. If you have access to a copy containing commit `b26481d07e86a56ccd07c2c6ce3fae0d2d03eca7`, set its URL in the repository root's `.gitmodules`. From the repository root, run:
 
-Makefile (basics)
-- `all`: default target; ensures submodules are ready, builds `lemipc`.
-- `clean`: removes object files.
-- `fclean`: also removes `lemipc`.
-- `re`: full rebuild (equivalent to `fclean` then build).
+```bash
+git submodule sync
+git submodule update --init
+make -C 42lemIpc/src
+```
 
-Test (basics)
-- `python3 test/test_ipc_cleanup.py`: Verify shared memory segment and msg queue is well destroyed.
-- `python3 test/test_valgrind.py`: launch a 2 team 2 player game with valgrind (terminal popup).
+## Usage
 
-Notes
-- Team symbols used by the launcher start at `1-9`, then `A-Z`, then `a-z`.
-- Limit: total players must be `teams * players_per_team <= MAX_PLAYER` defined in `srcs/include/main.h`.
+From [`src/`](src/) after building, launch a match with three teams and four players per team:
+
+```bash
+python3 launch.py 3 4
+```

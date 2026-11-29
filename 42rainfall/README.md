@@ -1,15 +1,11 @@
 # 42rainfall
 
-The project files and [subject](src/en.subject.pdf) are in [`src/`](src/).
+Coursework from 42 School on binary security and reverse engineering. This repository collects the project subject and notes organized by exercise.
 
-achaisne impaire stony pair
+## Installation
 
-How to start:
-launch ./launch-vm.sh
-be sure to have the RainFall.iso file in the same folder than launch-vm.sh script
+Download or clone `42project` and open [`src/`](src/). The study materials are readable directly from the checkout.
 
-connect to the machine with cmd like:
-ssh level0@localhost -p 4242
-or
-ssh level1@localhost -p 4242
-etc
+## Usage
+
+Start with the [project subject](src/en.subject.pdf). Use the numbered folders to find the notes for the corresponding exercises and the bonus folders for the optional material.
